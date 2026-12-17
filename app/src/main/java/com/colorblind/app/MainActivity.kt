@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(web)
 
         // Color Blind — live site
-        web.loadUrl("https://colorblind-4.netlify.app")
+        web.loadUrl("https://colorblind6.netlify.app")
     }
 
     override fun onBackPressed() {
