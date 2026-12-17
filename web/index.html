@@ -9,16 +9,18 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <title>Color Blind</title>
-<meta name="description" content="Color Blind — a clean encyclopedia search powered by Wikipedia.">
+<meta name="description" content="Color Blind — a clean search engine that digs through many sources for the right answer.">
 <style>
   :root{
     --c1:#4285F4; --c2:#EA4335; --c3:#FBBC05; --c4:#34A853;
     --ink:#202124; --soft:#5f6368; --line:#dfe1e5;
     --bg:#ffffff; --card:#ffffff; --bg2:#f2f2f2;
+    --hover:#f1f3f4;
   }
   html[data-theme="dark"]{
     --ink:#e8eaed; --soft:#9aa0a6; --line:#3c4043;
     --bg:#0b0f1a; --card:#151b28; --bg2:#0f1420;
+    --hover:#1d2534;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
@@ -48,13 +50,43 @@
     pointer-events:none;
   }
 
-  .topbar{position:fixed;top:0;right:0;padding:14px 18px;z-index:5}
+  /* ---- Top bar: 3-dot (left) + theme (right) ---- */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;z-index:20;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 18px;
+  }
   .iconbtn{
     background:var(--card);border:1px solid var(--line);color:var(--ink);
     width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:17px;
     display:flex;align-items:center;justify-content:center;transition:.15s;
   }
   .iconbtn:hover{transform:scale(1.06)}
+  .iconbtn svg{width:20px;height:20px}
+
+  /* ---- Dropdown menu ---- */
+  .menu{
+    position:fixed;top:60px;left:18px;z-index:30;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 8px 28px rgba(0,0,0,.28);min-width:230px;padding:8px;
+    display:none;overflow:hidden;
+  }
+  .menu.on{display:block;animation:pop .14s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .mi{
+    display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;
+    cursor:pointer;font-size:14px;color:var(--ink);user-select:none;
+  }
+  .mi:hover{background:var(--hover)}
+  .mi .ico{width:20px;text-align:center;font-size:16px}
+  .mi .grow{flex:1}
+  .mi .sub{font-size:11.5px;color:var(--soft);display:block;margin-top:1px}
+  .msep{height:1px;background:var(--line);margin:6px 4px}
+  /* toggle switch */
+  .sw{width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;transition:.2s;flex:none}
+  .sw.on{background:var(--c4)}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .sw.on::after{left:18px}
 
   .wrap{width:100%;max-width:720px;display:flex;flex-direction:column;align-items:center}
   .wrap.shrunk{margin-top:6vh}
@@ -67,7 +99,9 @@
   .c1{color:var(--c1)} .c2{color:var(--c2)} .c3{color:var(--c3)} .c4{color:var(--c4)}
   .tag{color:var(--soft);font-size:14px;margin-top:8px;text-align:center}
 
-  form{width:100%;max-width:584px;margin-top:34px}
+  /* ---- Search bar + history dropdown ---- */
+  .searchwrap{width:100%;max-width:584px;margin-top:34px;position:relative}
+  form{width:100%}
   .box{
     display:flex;align-items:center;gap:10px;
     border:1px solid var(--line);border-radius:999px;
@@ -81,17 +115,50 @@
     flex:1;border:0;outline:0;font-size:16px;background:transparent;color:var(--ink);
     font-family:inherit;
   }
+  .clr{
+    flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
+    font-size:16px;display:none;padding:2px 4px;border-radius:50%;
+  }
+  .clr:hover{color:var(--ink)}
+  .box.hastext .clr{display:block}
+
+  /* history list under the bar */
+  .hist{
+    position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:15;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 8px 28px rgba(0,0,0,.22);padding:6px;display:none;
+    max-height:340px;overflow-y:auto;text-align:left;
+  }
+  .hist.on{display:block;animation:pop .14s ease-out}
+  .hhead{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 12px 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);
+  }
+  .hhead button{background:transparent;border:0;color:var(--c1);cursor:pointer;font-size:12px;font-family:inherit}
+  html[data-theme="dark"] .hhead button{color:#8ab4f8}
+  .hrow{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;
+  }
+  .hrow:hover{background:var(--hover)}
+  .hrow .hico{color:var(--soft);font-size:14px;flex:none}
+  .hrow .htxt{flex:1;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hrow .hdel{
+    flex:none;color:var(--soft);font-size:15px;border:0;background:transparent;cursor:pointer;
+    padding:2px 6px;border-radius:50%;opacity:0;transition:.15s;
+  }
+  .hrow:hover .hdel{opacity:1}
+  .hrow .hdel:hover{color:var(--c2)}
+  .hempty{color:var(--soft);font-size:13.5px;text-align:center;padding:18px 0}
+
   .btns{display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap}
-  button{
-    font-family:inherit;font-size:14px;color:var(--ink);
-    background:var(--card);border:1px solid var(--line);border-radius:6px;
+  button.primary{
+    font-family:inherit;font-size:14px;color:#fff;
+    background:linear-gradient(90deg,var(--c1),var(--c4));border:0;border-radius:6px;
     padding:10px 18px;cursor:pointer;transition:.15s;
   }
-  button:hover{box-shadow:0 1px 4px rgba(32,33,36,.2)}
-  button.primary{background:linear-gradient(90deg,var(--c1),var(--c4));color:#fff;border:0}
   button.primary:hover{filter:brightness(1.05);box-shadow:0 2px 10px rgba(66,133,244,.35)}
 
-  /* ---- Article (best answer) ---- */
+  /* ---- Answer card ---- */
   .article{
     width:100%;margin-top:30px;display:none;text-align:left;
     background:var(--card);border:1px solid var(--line);border-radius:16px;
@@ -110,6 +177,18 @@
   html[data-theme="dark"] .afoot a{color:#8ab4f8}
   .afoot a:hover{text-decoration:underline}
   .srcbadge{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--soft)}
+
+  /* sources strip */
+  .sources{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+  .sources h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin-bottom:10px}
+  .srclist{display:flex;flex-wrap:wrap;gap:8px}
+  .srclink{
+    display:inline-flex;align-items:center;gap:7px;text-decoration:none;
+    background:var(--bg2);border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px;font-size:13px;color:var(--ink);transition:.15s;
+  }
+  .srclink:hover{border-color:var(--c1);color:var(--c1)}
+  .srclink .dot{width:9px;height:9px;border-radius:50%}
 
   /* ---- Related results ---- */
   .related{width:100%;margin-top:22px;display:none;text-align:left}
@@ -131,6 +210,22 @@
   }
   @keyframes spin{to{transform:rotate(360deg)}}
 
+  /* ---- About modal ---- */
+  .modal{
+    position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);
+    display:none;align-items:center;justify-content:center;padding:24px;
+  }
+  .modal.on{display:flex;animation:pop .16s ease-out}
+  .mbox{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    max-width:400px;width:100%;padding:28px;text-align:center;position:relative;
+  }
+  .mbox img{width:72px;height:72px;margin-bottom:14px}
+  .mbox h2{font-size:20px;margin-bottom:8px}
+  .mbox p{color:var(--soft);font-size:14px;line-height:1.6}
+  .mbox .ver{color:var(--soft);font-size:12px;margin-top:14px}
+  .mbox .close{position:absolute;top:14px;right:14px;border:0;background:transparent;color:var(--soft);font-size:20px;cursor:pointer}
+
   footer{
     position:fixed;bottom:0;left:0;right:0;
     display:flex;justify-content:space-between;align-items:center;
@@ -143,7 +238,31 @@
 <body>
 
   <div class="topbar">
+    <button class="iconbtn" id="menuBtn" title="Menu">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </button>
     <button class="iconbtn" id="theme" title="Toggle theme">🌙</button>
+  </div>
+
+  <div class="menu" id="menu">
+    <div class="mi" id="mTheme">
+      <span class="ico">🌙</span>
+      <span class="grow">Theme<span class="sub" id="themeSub">Light</span></span>
+    </div>
+    <div class="mi" id="mHist">
+      <span class="ico">🕘</span>
+      <span class="grow">Search History<span class="sub">Save your recent searches</span></span>
+      <span class="sw on" id="histSw"></span>
+    </div>
+    <div class="mi" id="mClear">
+      <span class="ico">🗑️</span>
+      <span class="grow">Clear History</span>
+    </div>
+    <div class="msep"></div>
+    <div class="mi" id="mAbout">
+      <span class="ico">ℹ️</span>
+      <span class="grow">About Color Blind</span>
+    </div>
   </div>
 
   <div class="wrap" id="wrap">
@@ -155,152 +274,282 @@
         <span class="c3">B</span><span class="c4">l</span><span class="c1">i</span><span class="c2">n</span><span class="c3">d</span>
       </div>
     </div>
-    <div class="tag">Encyclopedia search — powered by Wikipedia</div>
+    <div class="tag">Search many sources — get the right answer</div>
 
-    <form id="f">
-      <div class="box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
-        </svg>
-        <input id="q" type="text" placeholder="Search Wikipedia…" autocomplete="off" autofocus>
-      </div>
-      <div class="btns">
-        <button type="submit" class="primary">Color Blind Search</button>
-      </div>
-    </form>
+    <div class="searchwrap">
+      <form id="f">
+        <div class="box" id="box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
+          </svg>
+          <input id="q" type="text" placeholder="Search the web…" autocomplete="off" autofocus>
+          <button type="button" class="clr" id="clr" title="Clear">✕</button>
+        </div>
+      </form>
+      <div class="hist" id="hist"></div>
+    </div>
+
+    <div class="btns">
+      <button type="submit" form="f" class="primary">Color Blind Search</button>
+    </div>
 
     <div class="article" id="article"></div>
     <div class="related" id="related"></div>
   </div>
 
+  <div class="modal" id="about">
+    <div class="mbox">
+      <button class="close" id="aboutClose">✕</button>
+      <img src="icontr-192.png" alt="">
+      <h2>Color Blind</h2>
+      <p>A clean, private search engine. It digs through many trusted sources — Wikipedia, DuckDuckGo, Google, Bing and more — to bring you the most accurate answer for your query.</p>
+      <div class="ver">Version 1.0 · © Color Blind</div>
+    </div>
+  </div>
+
   <footer>
     <div><span class="dot" style="background:var(--c1)"></span><span class="dot" style="background:var(--c2)"></span><span class="dot" style="background:var(--c3)"></span><span class="dot" style="background:var(--c4)"></span> Color Blind</div>
-    <div>Source: Wikipedia</div>
+    <div>Sources: Wikipedia · DuckDuckGo · Google · Bing</div>
   </footer>
 
 <script>
-  // ---- Theme ----
+  /* ================= Theme ================= */
   const themeBtn = document.getElementById('theme');
+  const themeSub = document.getElementById('themeSub');
   function setTheme(t){
     document.documentElement.setAttribute('data-theme', t);
     themeBtn.textContent = (t === 'dark') ? '☀️' : '🌙';
+    themeSub.textContent = (t === 'dark') ? 'Dark' : 'Light';
     try{ localStorage.setItem('cb-theme', t); }catch(e){}
   }
   let saved = 'light';
   try{ saved = localStorage.getItem('cb-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'); }catch(e){}
   setTheme(saved);
-  themeBtn.addEventListener('click', ()=>{
-    const cur = document.documentElement.getAttribute('data-theme');
-    setTheme(cur === 'dark' ? 'light' : 'dark');
-  });
+  function toggleTheme(){ setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+  themeBtn.addEventListener('click', toggleTheme);
 
-  // ---- Wikipedia-only search engine ----
-  // Strategy: dig through Wikipedia to find the single most relevant article,
-  // then return its full lead extract (the most accurate, curated summary).
-  const f = document.getElementById('f');
+  /* ================= 3-dot menu ================= */
+  const menuBtn = document.getElementById('menuBtn');
+  const menu = document.getElementById('menu');
+  menuBtn.addEventListener('click', e=>{ e.stopPropagation(); menu.classList.toggle('on'); });
+  document.addEventListener('click', e=>{ if(!menu.contains(e.target) && e.target!==menuBtn) menu.classList.remove('on'); });
+
+  document.getElementById('mTheme').addEventListener('click', toggleTheme);
+  document.getElementById('mAbout').addEventListener('click', ()=>{ document.getElementById('about').classList.add('on'); menu.classList.remove('on'); });
+  document.getElementById('aboutClose').addEventListener('click', ()=> document.getElementById('about').classList.remove('on'));
+  document.getElementById('about').addEventListener('click', e=>{ if(e.target.id==='about') e.target.classList.remove('on'); });
+
+  /* ================= Search History (local only) ================= */
+  const HK = 'cb-history';      // history list
+  const HT = 'cb-hist-on';      // on/off flag
+  const MAX = 15;
+  let histOn = true;
+  try{ histOn = localStorage.getItem(HT) !== 'off'; }catch(e){}
+  const histSw = document.getElementById('histSw');
+  histSw.classList.toggle('on', histOn);
+
+  function loadHist(){ try{ return JSON.parse(localStorage.getItem(HK) || '[]'); }catch(e){ return []; } }
+  function saveHist(a){ try{ localStorage.setItem(HK, JSON.stringify(a)); }catch(e){} }
+  function addHist(term){
+    if(!histOn) return;
+    let a = loadHist().filter(x => x.toLowerCase() !== term.toLowerCase());
+    a.unshift(term);
+    if(a.length > MAX) a = a.slice(0, MAX);
+    saveHist(a);
+  }
+  function removeHist(term){
+    saveHist(loadHist().filter(x => x !== term));
+    renderHist();
+  }
+  document.getElementById('mHist').addEventListener('click', ()=>{
+    histOn = !histOn;
+    histSw.classList.toggle('on', histOn);
+    try{ localStorage.setItem(HT, histOn ? 'on' : 'off'); }catch(e){}
+    if(!histOn) saveHist([]);
+    renderHist();
+  });
+  document.getElementById('mClear').addEventListener('click', ()=>{ saveHist([]); renderHist(); menu.classList.remove('on'); });
+
+  const histEl = document.getElementById('hist');
   const q = document.getElementById('q');
+  const box = document.getElementById('box');
+  const clr = document.getElementById('clr');
+
+  function renderHist(){
+    const a = loadHist();
+    if(!histOn){
+      histEl.innerHTML = '<div class="hempty">Search history is turned off.</div>';
+      return;
+    }
+    if(!a.length){
+      histEl.innerHTML = '<div class="hempty">No recent searches yet.</div>';
+      return;
+    }
+    histEl.innerHTML = `<div class="hhead"><span>Recent searches</span><button id="hclear">Clear all</button></div>` +
+      a.map(t=>`<div class="hrow" data-t="${encodeURIComponent(t)}">
+        <span class="hico">🕘</span>
+        <span class="htxt">${t.replace(/</g,'&lt;')}</span>
+        <button class="hdel" title="Remove">✕</button>
+      </div>`).join('');
+    const hc = document.getElementById('hclear');
+    if(hc) hc.addEventListener('click', e=>{ e.stopPropagation(); saveHist([]); renderHist(); });
+    histEl.querySelectorAll('.hrow').forEach(row=>{
+      row.addEventListener('click', e=>{
+        if(e.target.classList.contains('hdel')) return;
+        const t = decodeURIComponent(row.dataset.t);
+        q.value = t; closeHist(); doSearch(t);
+      });
+      row.querySelector('.hdel').addEventListener('click', e=>{
+        e.stopPropagation();
+        removeHist(decodeURIComponent(row.dataset.t));
+      });
+    });
+  }
+  function openHist(){ renderHist(); histEl.classList.add('on'); }
+  function closeHist(){ histEl.classList.remove('on'); }
+
+  q.addEventListener('focus', openHist);
+  q.addEventListener('input', ()=>{ box.classList.toggle('hastext', !!q.value); if(document.activeElement===q) openHist(); });
+  q.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeHist(); q.blur(); } });
+  clr.addEventListener('click', ()=>{ q.value=''; box.classList.remove('hastext'); q.focus(); });
+  document.addEventListener('click', e=>{ if(!document.querySelector('.searchwrap').contains(e.target)) closeHist(); });
+
+  /* ================= Search engine (multi-source) ================= */
+  const f = document.getElementById('f');
   const wrap = document.getElementById('wrap');
   const articleEl = document.getElementById('article');
   const relatedEl = document.getElementById('related');
 
-  const API = 'https://en.wikipedia.org/w/api.php';
-  const strip = s => (s||'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&nbsp;/g,' ');
+  const WAPI = 'https://en.wikipedia.org/w/api.php';
+  const strip = s => (s||'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&nbsp;/g,' ').trim();
+  const wikiUrl = t => 'https://en.wikipedia.org/wiki/' + encodeURIComponent(t.replace(/ /g,'_'));
 
-  function wikiUrl(title){ return 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replace(/ /g,'_')); }
-
-  async function api(params){
-    const url = API + '?' + new URLSearchParams(Object.assign({format:'json', origin:'*'}, params)).toString();
+  async function wapi(params){
+    const url = WAPI + '?' + new URLSearchParams(Object.assign({format:'json', origin:'*'}, params)).toString();
     const r = await fetch(url);
     return r.json();
   }
 
-  // Try exact title first; fall back to full-text search.
-  async function findBestArticle(term){
-    // 1) Direct lookup (exact / close title match)
+  // 1) Wikipedia: exact title first, then full-text search.
+  async function wikiAnswer(term){
     try{
-      const direct = await api({action:'query', prop:'extracts|pageimages|description', exchars:'1400', explaintext:'1', exintro:'1', piprop:'thumbnail', pithumbsize:'200', redirects:'1', titles:term});
-      const pages = direct && direct.query && direct.query.pages ? Object.values(direct.query.pages) : [];
-      const p = pages[0];
-      if(p && p.pageid && p.extract && p.extract.length > 40){
-        return {page:p, exact:true};
-      }
-    }catch(e){}
-
-    // 2) Full-text search → take the top hit
-    const search = await api({action:'query', list:'search', srsearch:term, srlimit:'1'});
-    const hit = search && search.query && search.query.search && search.query.search[0];
-    if(!hit) return null;
-
-    const detail = await api({action:'query', prop:'extracts|pageimages|description', exchars:'1400', explaintext:'1', exintro:'1', piprop:'thumbnail', pithumbsize:'200', redirects:'1', titles:hit.title});
-    const pages = detail && detail.query && detail.query.pages ? Object.values(detail.query.pages) : [];
-    const p = pages[0];
-    if(p && p.pageid && p.extract) return {page:p, exact:false};
-    return null;
+      const direct = await wapi({action:'query', prop:'extracts|pageimages|description', exchars:'1400', explaintext:'1', exintro:'1', piprop:'thumbnail', pithumbsize:'200', redirects:'1', titles:term});
+      let p = Object.values((direct.query||{}).pages||{})[0];
+      if(p && p.pageid && p.extract && p.extract.length > 40) return p;
+      const s = await wapi({action:'query', list:'search', srsearch:term, srlimit:'1'});
+      const hit = ((s.query||{}).search||[])[0];
+      if(!hit) return null;
+      const d = await wapi({action:'query', prop:'extracts|pageimages|description', exchars:'1400', explaintext:'1', exintro:'1', piprop:'thumbnail', pithumbsize:'200', redirects:'1', titles:hit.title});
+      p = Object.values((d.query||{}).pages||{})[0];
+      return (p && p.pageid && p.extract) ? p : null;
+    }catch(e){ return null; }
   }
 
-  async function search(term){
+  // 2) DuckDuckGo Instant Answer (no key, CORS-enabled)
+  async function ddgAnswer(term){
+    try{
+      const url = 'https://api.duckduckgo.com/?q=' + encodeURIComponent(term) + '&format=json&no_html=1&skip_disambig=1';
+      const r = await fetch(url);
+      const d = await r.json();
+      let text = d.AbstractText || d.Answer || '';
+      if(!text && d.RelatedTopics && d.RelatedTopics.length){
+        const t0 = d.RelatedTopics.find(x=>x.Text);
+        if(t0) text = t0.Text;
+      }
+      return { text: strip(text), source: d.AbstractSource || '', url: d.AbstractURL || '' };
+    }catch(e){ return { text:'', source:'', url:'' }; }
+  }
+
+  function sourceLinks(term){
+    const e = encodeURIComponent(term);
+    return [
+      {name:'Wikipedia', color:'#000000', url:`https://en.wikipedia.org/w/index.php?search=${e}`},
+      {name:'Google',    color:'#4285F4', url:`https://www.google.com/search?q=${e}`},
+      {name:'DuckDuckGo',color:'#DE5833', url:`https://duckduckgo.com/?q=${e}`},
+      {name:'Bing',      color:'#008373', url:`https://www.bing.com/search?q=${e}`},
+      {name:'Images',    color:'#FBBC05', url:`https://www.google.com/search?tbm=isch&q=${e}`},
+      {name:'News',      color:'#EA4335', url:`https://www.google.com/search?tbm=nws&q=${e}`}
+    ];
+  }
+
+  async function doSearch(term){
+    if(!term) return;
+    closeHist();
+    addHist(term);
     wrap.classList.add('shrunk');
     articleEl.classList.add('on');
-    articleEl.innerHTML = '<div class="msg"><div class="spinner"></div>Digging through Wikipedia…</div>';
+    articleEl.innerHTML = '<div class="msg"><div class="spinner"></div>Digging through many sources…</div>';
     relatedEl.classList.remove('on');
     relatedEl.innerHTML = '';
 
-    try{
-      const best = await findBestArticle(term);
-      if(!best){
-        articleEl.innerHTML = `<div class="msg">No Wikipedia article found for “${term}”.<br>Try a different spelling or a broader term.</div>`;
-        return;
-      }
-      const p = best.page;
-      const title = p.title;
-      const desc = p.description ? p.description : '';
-      const thumb = p.thumbnail && p.thumbnail.source ? p.thumbnail.source : '';
-      const paras = (p.extract||'').split(/\n+/).filter(x=>x.trim().length);
+    // fetch Wikipedia + DuckDuckGo together
+    const [wiki, ddg] = await Promise.all([ wikiAnswer(term), ddgAnswer(term) ]);
 
-      articleEl.innerHTML = `
-        <div class="ahead">
-          ${thumb ? `<img class="athumb" src="${thumb}" alt="">` : ''}
-          <div>
-            <div class="atitle">${title}</div>
-            ${desc ? `<div class="adesc">${desc}</div>` : ''}
-            <div class="afoot">
-              <span class="srcbadge">📖 Wikipedia</span>
-            </div>
+    if(!wiki && !ddg.text){
+      articleEl.innerHTML = `<div class="msg">No clear answer found for “${term}”.<br>Try a different spelling or a broader term.</div>`;
+      renderSources(term, null);
+      return;
+    }
+
+    const title = wiki ? wiki.title : term;
+    const desc  = wiki && wiki.description ? wiki.description : (ddg.source ? 'From ' + ddg.source : '');
+    const thumb = wiki && wiki.thumbnail ? wiki.thumbnail.source : '';
+    const paras = wiki ? (wiki.extract||'').split(/\n+/).filter(x=>x.trim().length) : [];
+
+    let body = '';
+    if(paras.length){
+      body += paras.map((t,i)=>`<p class="${i===0?'lead':''}">${t}</p>`).join('');
+    }
+    if(ddg.text && (!paras.length || ddg.text.length > 40)){
+      body += `<p><strong>Quick answer:</strong> ${ddg.text}${ddg.source?` <span style="color:var(--soft)">— ${ddg.source}</span>`:''}</p>`;
+    }
+
+    articleEl.innerHTML = `
+      <div class="ahead">
+        ${thumb ? `<img class="athumb" src="${thumb}" alt="">` : ''}
+        <div>
+          <div class="atitle">${title}</div>
+          ${desc ? `<div class="adesc">${desc}</div>` : ''}
+          <div class="afoot">
+            ${wiki ? `<span class="srcbadge">📖 Wikipedia</span>` : ''}
+            ${ddg.text ? `<span class="srcbadge">🦆 DuckDuckGo</span>` : ''}
           </div>
         </div>
-        <div class="abody">
-          ${paras.map((t,i)=>`<p class="${i===0?'lead':''}">${t}</p>`).join('')}
-        </div>
-        <div class="afoot">
-          <a href="${wikiUrl(title)}" target="_blank" rel="noopener">Read the full article on Wikipedia →</a>
-        </div>
-      `;
+      </div>
+      <div class="abody">${body}</div>
+      ${wiki ? `<div class="afoot"><a href="${wikiUrl(title)}" target="_blank" rel="noopener">Read the full article on Wikipedia →</a></div>` : ''}
+      <div class="sources" id="srcBox"></div>
+    `;
+    renderSources(term, title);
 
-      // Related results (other Wikipedia articles for the same query)
-      const rel = await api({action:'query', list:'search', srsearch:term, srlimit:'6'});
-      const hits = (rel && rel.query && rel.query.search) ? rel.query.search : [];
-      const others = hits.filter(h => h.title !== title);
-      if(others.length){
-        relatedEl.innerHTML = '<h3>More from Wikipedia</h3>' + others.map(h=>{
-          const snip = strip(h.snippet);
-          return `<div class="rcard">
+    // related Wikipedia results
+    try{
+      const rel = await wapi({action:'query', list:'search', srsearch:term, srlimit:'6'});
+      const hits = ((rel.query||{}).search||[]).filter(h => h.title !== title);
+      if(hits.length){
+        relatedEl.innerHTML = '<h3>More results</h3>' + hits.map(h=>`
+          <div class="rcard">
             <a href="${wikiUrl(h.title)}" target="_blank" rel="noopener">${h.title}</a>
             <div class="rurl">en.wikipedia.org › wiki › ${h.title.replace(/ /g,'_')}</div>
-            <div class="rsnip">${snip}…</div>
-          </div>`;
-        }).join('');
+            <div class="rsnip">${strip(h.snippet)}…</div>
+          </div>`).join('');
         relatedEl.classList.add('on');
       }
-    }catch(err){
-      articleEl.innerHTML = `<div class="msg">Could not reach Wikipedia. Please check your connection and try again.</div>`;
-    }
+    }catch(e){}
+  }
+
+  function renderSources(term, title){
+    const box = document.getElementById('srcBox');
+    if(!box) return;
+    box.innerHTML = `<h4>Search this on other sources</h4><div class="srclist">` +
+      sourceLinks(term).map(s=>`<a class="srclink" href="${s.url}" target="_blank" rel="noopener"><span class="dot" style="background:${s.color}"></span>${s.name}</a>`).join('') +
+      `</div>`;
   }
 
   f.addEventListener('submit', e=>{
     e.preventDefault();
     const term = q.value.trim();
-    if(!term) return;
-    search(term);
+    if(term) doSearch(term);
   });
 </script>
 </body>
