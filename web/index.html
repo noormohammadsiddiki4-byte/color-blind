@@ -251,6 +251,49 @@
   .welcome.on{display:block}
   .welcome b{color:var(--ink)}
 
+  /* ---- Blind Lens ---- */
+  .lensbtn{
+    flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
+    width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    transition:.15s;padding:0;
+  }
+  .lensbtn svg{width:20px;height:20px}
+  .lensbtn:hover{color:var(--c1);background:var(--hover)}
+  .lbox{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    max-width:440px;width:100%;padding:24px;position:relative;max-height:90vh;overflow-y:auto;
+  }
+  .lhead{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:6px}
+  .lhead .lico{font-size:22px}
+  .lhead h2{font-size:19px}
+  .lhint{color:var(--soft);font-size:13px;line-height:1.55;text-align:center;margin-bottom:16px}
+  .lstage{margin-bottom:14px}
+  .lpreview{
+    width:100%;height:180px;border:1px dashed var(--line);border-radius:12px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    color:var(--soft);font-size:13px;background:var(--bg2);
+  }
+  .lpreview .lph{font-size:34px}
+  #lensImg{width:100%;max-height:320px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--bg2)}
+  .lbtns{display:flex;gap:10px}
+  .lbtns button{flex:1;font-family:inherit;font-size:14px;border-radius:9px;padding:11px;cursor:pointer;border:0}
+  .lbtns .primary{background:linear-gradient(90deg,var(--c1),var(--c4));color:#fff}
+  .lbtns .primary:disabled{opacity:.5;cursor:default}
+  .lbtns .ghost{background:var(--bg2);color:var(--ink);border:1px solid var(--line)}
+  .lout{margin-top:16px;text-align:left}
+  .lcard{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+  .lcard h4{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);margin-bottom:8px;display:flex;align-items:center;gap:7px}
+  .lcard .ltext{font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+  .lcard .lbar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:4px}
+  .lcard .lbar i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c4))}
+  .lobj{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .lobj:last-child{border-bottom:0}
+  .lobj .lpct{color:var(--soft)}
+  .lact{display:inline-block;margin-top:8px;color:var(--c1);font-size:13px;cursor:pointer;text-decoration:none}
+  html[data-theme="dark"] .lact{color:#8ab4f8}
+  .lbusy{color:var(--soft);font-size:13.5px;text-align:center;padding:10px 0;display:flex;align-items:center;justify-content:center;gap:9px}
+  .lbusy .sp{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--c1);animation:spin .7s linear infinite}
+
   footer{
     position:fixed;bottom:0;left:0;right:0;
     display:flex;justify-content:space-between;align-items:center;
@@ -313,6 +356,13 @@
             <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
           </svg>
           <input id="q" type="text" placeholder="Search the web…" autocomplete="off" autofocus>
+          <button type="button" class="lensbtn" id="lensBtn" title="Blind Lens — search with a photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+              <path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+              <circle cx="12" cy="12" r="3.2"/>
+            </svg>
+          </button>
           <button type="button" class="clr" id="clr" title="Clear">✕</button>
         </div>
       </form>
@@ -366,6 +416,34 @@
     <div><span class="dot" style="background:var(--c1)"></span><span class="dot" style="background:var(--c2)"></span><span class="dot" style="background:var(--c3)"></span><span class="dot" style="background:var(--c4)"></span> Color Blind</div>
     <div>Sources: Wikipedia · DuckDuckGo · Google · Bing</div>
   </footer>
+
+  <!-- ===== Blind Lens ===== -->
+  <input type="file" id="lensInput" accept="image/*" hidden>
+  <div class="modal" id="lens">
+    <div class="lbox">
+      <button class="close" id="lensClose">✕</button>
+      <div class="lhead">
+        <span class="lico">📷</span>
+        <h2>Blind Lens</h2>
+      </div>
+      <p class="lhint">Pick a photo and Color Blind will read it — text, QR codes and objects. Everything happens on your device.</p>
+
+      <div class="lstage">
+        <div class="lpreview" id="lensPreview">
+          <div class="lph">🖼️</div>
+          <span>No photo yet</span>
+        </div>
+        <img id="lensImg" alt="" hidden>
+      </div>
+
+      <div class="lbtns">
+        <button class="primary" id="lensPick">Choose a photo</button>
+        <button class="ghost" id="lensRun" disabled>Analyze</button>
+      </div>
+
+      <div class="lout" id="lensOut"></div>
+    </div>
+  </div>
 
 <script>
   /* ================= Theme ================= */
@@ -688,6 +766,141 @@
     const term = q.value.trim();
     if(term) doSearch(term);
   });
+
+  /* ================= Blind Lens (on-device, no API/key) ================= */
+  const lensModal   = document.getElementById('lens');
+  const lensBtn     = document.getElementById('lensBtn');
+  const lensClose   = document.getElementById('lensClose');
+  const lensInput   = document.getElementById('lensInput');
+  const lensPick    = document.getElementById('lensPick');
+  const lensRun     = document.getElementById('lensRun');
+  const lensImg     = document.getElementById('lensImg');
+  const lensPreview = document.getElementById('lensPreview');
+  const lensOut     = document.getElementById('lensOut');
+  let lensDataUrl = '';
+
+  function lensOpen(){ lensModal.classList.add('on'); }
+  function lensCloseFn(){ lensModal.classList.remove('on'); }
+  lensBtn.addEventListener('click', lensOpen);
+  lensClose.addEventListener('click', lensCloseFn);
+  lensModal.addEventListener('click', e=>{ if(e.target.id==='lens') lensCloseFn(); });
+
+  lensPick.addEventListener('click', ()=> lensInput.click());
+  lensInput.addEventListener('change', ()=>{
+    const f = lensInput.files && lensInput.files[0];
+    if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      lensDataUrl = rd.result;
+      lensImg.src = lensDataUrl;
+      lensImg.hidden = false;
+      lensPreview.style.display = 'none';
+      lensRun.disabled = false;
+      lensOut.innerHTML = '';
+    };
+    rd.readAsDataURL(f);
+  });
+
+  function lensBusy(msg){
+    lensOut.innerHTML = `<div class="lbusy"><span class="sp"></span>${msg}</div>`;
+  }
+
+  // ---- 1) QR / barcode via jsQR ----
+  function scanQR(img){
+    return new Promise(resolve=>{
+      try{
+        const cv = document.createElement('canvas');
+        const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d');
+        cx.drawImage(img, 0, 0, w, h);
+        const d = cx.getImageData(0, 0, w, h);
+        const code = (typeof jsQR !== 'undefined') ? jsQR(d.data, w, h) : null;
+        resolve(code && code.data ? code.data : '');
+      }catch(e){ resolve(''); }
+    });
+  }
+
+  // ---- 2) OCR via Tesseract.js ----
+  async function readText(dataUrl){
+    if(typeof Tesseract === 'undefined') return '';
+    try{
+      const { data } = await Tesseract.recognize(dataUrl, 'eng', {
+        workerPath: 'libs/tesseract-worker.min.js',
+        corePath: 'libs/tesseract-core.wasm.js',
+        langPath: 'https://tessdata.projectnaptha.com/4.0.0'
+      });
+      return (data && data.text) ? data.text.trim() : '';
+    }catch(e){ return ''; }
+  }
+
+  // ---- 3) Object recognition via TensorFlow.js + MobileNet ----
+  let _mnModel = null;
+  async function classify(img){
+    if(typeof mobilenet === 'undefined' || typeof tf === 'undefined') return [];
+    try{
+      if(!_mnModel) _mnModel = await mobilenet.load({version:2, alpha:1.0});
+      const preds = await _mnModel.classify(img, 5);
+      return preds || [];
+    }catch(e){ return []; }
+  }
+
+  lensRun.addEventListener('click', async ()=>{
+    if(!lensDataUrl) return;
+    lensRun.disabled = true;
+    lensOut.innerHTML = '';
+    const img = lensImg;
+
+    // QR first (fast)
+    lensBusy('Scanning for codes…');
+    const qr = await scanQR(img);
+
+    // Objects
+    lensBusy('Recognizing objects…');
+    const objs = await classify(img);
+
+    // OCR (slowest)
+    lensBusy('Reading text…');
+    const text = await readText(lensDataUrl);
+
+    let html = '';
+
+    if(qr){
+      const isUrl = /^https?:\/\//i.test(qr);
+      html += `<div class="lcard"><h4>🔗 Code found</h4>
+        <div class="ltext">${qr.replace(/</g,'&lt;')}</div>
+        ${isUrl ? `<a class="lact" href="${qr}" target="_blank" rel="noopener">Open link →</a>` :
+          `<a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(qr)}" target="_blank" rel="noopener">Search this →</a>`}
+      </div>`;
+    }
+
+    if(objs.length){
+      html += `<div class="lcard"><h4>👁️ Objects</h4>` +
+        objs.map(o=>`<div class="lobj"><span>${o.className}</span><span class="lpct">${Math.round(o.probability*100)}%</span></div>`).join('') +
+        `<a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(objs[0].className)}" target="_blank" rel="noopener">Search "${objs[0].className}" →</a>` +
+      `</div>`;
+    }
+
+    if(text){
+      const short = text.replace(/\s+/g,' ').trim();
+      html += `<div class="lcard"><h4>📝 Text</h4>
+        <div class="ltext">${text.replace(/</g,'&lt;')}</div>
+        <a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(short.slice(0,120))}" target="_blank" rel="noopener">Search this text →</a>
+      </div>`;
+    }
+
+    if(!html){
+      html = `<div class="lcard"><h4>🤷 Nothing found</h4>
+        <div class="ltext">Could not read text, a code or a known object in this photo. Try a clearer, closer picture.</div></div>`;
+    }
+
+    lensOut.innerHTML = html;
+    lensRun.disabled = false;
+  });
 </script>
+<script src="libs/jsQR.js"></script>
+<script src="libs/tesseract.min.js"></script>
+<script src="libs/tf.min.js"></script>
+<script src="libs/mobilenet.min.js"></script>
 </body>
 </html>
