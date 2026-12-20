@@ -63,6 +63,8 @@
   }
   .iconbtn:hover{transform:scale(1.06)}
   .iconbtn svg{width:20px;height:20px}
+  .iconbtn.hasav{background-size:cover;background-position:center;border:2px solid var(--c1)}
+  .iconbtn.hasav svg{display:none}
 
   /* ---- Dropdown menu ---- */
   .menu{
@@ -347,7 +349,7 @@
       <button class="close" id="profClose">✕</button>
       <div class="pav" id="profAvatar">👤</div>
       <h2 id="profTitle">Your Profile</h2>
-      <p id="profHint">Add your name and a photo for a personal, premium feel. Everything stays on your device.</p>
+      <p id="profHint">Add your name and a photo. Everything stays on your device.</p>
       <input id="profName" class="pinput" type="text" placeholder="Your name" autocomplete="off">
       <label class="pfile">
         <input id="profPhoto" type="file" accept="image/*">
@@ -389,7 +391,7 @@
   document.getElementById('aboutClose').addEventListener('click', ()=> document.getElementById('about').classList.remove('on'));
   document.getElementById('about').addEventListener('click', e=>{ if(e.target.id==='about') e.target.classList.remove('on'); });
 
-  /* ================= Profile (local only, premium feel) ================= */
+  /* ================= Profile (local only) ================= */
   const PK = 'cb-profile';   // {name, photo}
   const profEl = document.getElementById('profile');
   const profName = document.getElementById('profName');
@@ -406,6 +408,7 @@
 
   function renderProfile(){
     const p = loadProf();
+    const mb = document.getElementById('menuBtn');
     if(p && p.name){
       profSub.textContent = 'Signed in as ' + p.name;
       profTitle.textContent = 'Your Profile';
@@ -414,19 +417,26 @@
       if(p.photo){
         profAvatar.style.backgroundImage = `url('${p.photo}')`;
         profAvatar.textContent = '';
+        // show profile photo in place of the 3-dot button
+        mb.style.backgroundImage = `url('${p.photo}')`;
+        mb.classList.add('hasav');
       }else{
         profAvatar.style.backgroundImage = '';
         profAvatar.textContent = '👤';
+        mb.style.backgroundImage = '';
+        mb.classList.remove('hasav');
       }
-      welcomeEl.innerHTML = `Welcome back, <b>${p.name.replace(/</g,'&lt;')}</b> 🤲`;
+      welcomeEl.innerHTML = `Welcome back, <b>${p.name.replace(/</g,'&lt;')}</b>`;
       welcomeEl.classList.add('on');
     }else{
       profSub.textContent = 'Sign in for a personal touch';
       profTitle.textContent = 'Your Profile';
-      profHint.textContent = 'Add your name and a photo for a personal, premium feel. Everything stays on your device.';
+      profHint.textContent = 'Add your name and a photo. Everything stays on your device.';
       profName.value = '';
       profAvatar.style.backgroundImage = '';
       profAvatar.textContent = '👤';
+      mb.style.backgroundImage = '';
+      mb.classList.remove('hasav');
       welcomeEl.classList.remove('on');
       welcomeEl.innerHTML = '';
     }
