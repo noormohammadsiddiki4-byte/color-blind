@@ -28,7 +28,7 @@
     font-family:'Segoe UI',Roboto,system-ui,-apple-system,sans-serif;
     background:var(--bg);color:var(--ink);
     display:flex;flex-direction:column;align-items:center;
-    min-height:100vh;padding:24px 24px 90px;
+    min-height:100vh;padding:24px 24px 60px;
     position:relative;overflow-x:hidden;
     transition:background .3s,color .3s;
   }
@@ -80,7 +80,6 @@
     cursor:pointer;font-size:14px;color:var(--ink);user-select:none;
   }
   .mi:hover{background:var(--hover)}
-  .mi .ico{width:20px;text-align:center;font-size:16px}
   .mi .grow{flex:1}
   .mi .sub{font-size:11.5px;color:var(--soft);display:block;margin-top:1px}
   .msep{height:1px;background:var(--line);margin:6px 4px}
@@ -142,7 +141,6 @@
     display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;
   }
   .hrow:hover{background:var(--hover)}
-  .hrow .hico{color:var(--soft);font-size:14px;flex:none}
   .hrow .htxt{flex:1;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hrow .hdel{
     flex:none;color:var(--soft);font-size:15px;border:0;background:transparent;cursor:pointer;
@@ -269,7 +267,6 @@
   }
   .lbox .close:hover{color:var(--ink)}
   .lhead{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:6px}
-  .lhead .lico{font-size:22px}
   .lhead h2{font-size:19px}
   .lhint{color:var(--soft);font-size:13px;line-height:1.55;text-align:center;margin-bottom:16px}
   .lstage{margin-bottom:14px}
@@ -278,7 +275,6 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
     color:var(--soft);font-size:13px;background:var(--bg2);
   }
-  .lpreview .lph{font-size:34px}
   #lensImg{width:100%;max-height:320px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--bg2)}
   .lbtns{display:flex;gap:10px}
   .lbtns button{flex:1;font-family:inherit;font-size:14px;border-radius:9px;padding:11px;cursor:pointer;border:0}
@@ -302,8 +298,8 @@
   footer{
     position:fixed;bottom:0;left:0;right:0;
     display:flex;justify-content:space-between;align-items:center;
-    padding:12px 20px;font-size:12.5px;color:var(--soft);
-    background:var(--bg2);border-top:1px solid var(--line);flex-wrap:wrap;gap:8px;
+    padding:7px 18px;font-size:12px;color:var(--soft);
+    background:var(--bg2);border-top:1px solid var(--line);flex-wrap:wrap;gap:6px;
   }
   footer .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 </style>
@@ -318,26 +314,21 @@
 
   <div class="menu" id="menu">
     <div class="mi" id="mProfile">
-      <span class="ico">👤</span>
       <span class="grow">Profile<span class="sub" id="profSub">Sign in for a personal touch</span></span>
     </div>
     <div class="msep"></div>
     <div class="mi" id="mTheme">
-      <span class="ico">🌙</span>
       <span class="grow">Theme<span class="sub" id="themeSub">Light</span></span>
     </div>
     <div class="mi" id="mHist">
-      <span class="ico">🕘</span>
       <span class="grow">Search History<span class="sub">Save your recent searches</span></span>
       <span class="sw on" id="histSw"></span>
     </div>
     <div class="mi" id="mClear">
-      <span class="ico">🗑️</span>
       <span class="grow">Clear History</span>
     </div>
     <div class="msep"></div>
     <div class="mi" id="mAbout">
-      <span class="ico">ℹ️</span>
       <span class="grow">About Color Blind</span>
     </div>
   </div>
@@ -374,10 +365,6 @@
       <div class="hist" id="hist"></div>
     </div>
 
-    <div class="btns">
-      <button type="submit" form="f" class="primary">Color Blind Search</button>
-    </div>
-
     <div class="article" id="article"></div>
     <div class="related" id="related"></div>
   </div>
@@ -389,20 +376,20 @@
       <h2>Color Blind</h2>
       <p>A clean, private search engine that digs through many trusted sources to bring you the most accurate answer for your query.</p>
       <div class="feat">
-        <div class="frow"><span>🔍</span><div><b>Multi-source answers</b><br>Wikipedia &amp; DuckDuckGo combined into one clear answer.</div></div>
-        <div class="frow"><span>🔗</span><div><b>Every source, one tap</b><br>Google · Wikipedia · DuckDuckGo · Bing · Images · News.</div></div>
-        <div class="frow"><span>🕘</span><div><b>Search history</b><br>Your recent searches, saved on your device only.</div></div>
-        <div class="frow"><span>🌗</span><div><b>Light &amp; dark theme</b><br>Easy on the eyes, day or night.</div></div>
-        <div class="frow"><span>🔒</span><div><b>Private by design</b><br>No accounts, no tracking — your data never leaves your device.</div></div>
+        <div class="frow"><div><b>Multi-source answers</b><br>Wikipedia &amp; DuckDuckGo combined into one clear answer.</div></div>
+        <div class="frow"><div><b>Every source, one tap</b><br>Google · Wikipedia · DuckDuckGo · Bing · Images · News.</div></div>
+        <div class="frow"><div><b>Search history</b><br>Your recent searches, saved on your device only.</div></div>
+        <div class="frow"><div><b>Light &amp; dark theme</b><br>Easy on the eyes, day or night.</div></div>
+        <div class="frow"><div><b>Private by design</b><br>No accounts, no tracking — your data never leaves your device.</div></div>
       </div>
-      <div class="ver">Version 2.0 · Made by Clio 🤖</div>
+      <div class="ver">Version 2.0 · Made by Clio</div>
     </div>
   </div>
 
   <div class="modal" id="profile">
     <div class="mbox">
       <button class="close" id="profClose">✕</button>
-      <div class="pav" id="profAvatar">👤</div>
+      <div class="pav" id="profAvatar"></div>
       <h2 id="profTitle">Your Profile</h2>
       <p id="profHint">Add your name and a photo. Everything stays on your device.</p>
       <input id="profName" class="pinput" type="text" placeholder="Your name" autocomplete="off">
@@ -419,7 +406,7 @@
 
   <footer>
     <div><span class="dot" style="background:var(--c1)"></span><span class="dot" style="background:var(--c2)"></span><span class="dot" style="background:var(--c3)"></span><span class="dot" style="background:var(--c4)"></span> Color Blind</div>
-    <div>Sources: Wikipedia · DuckDuckGo · Google · Bing</div>
+    <div>Made by Clio</div>
   </footer>
 
   <!-- ===== Blind Lens ===== -->
@@ -428,14 +415,12 @@
     <div class="lbox">
       <button class="close" id="lensClose">✕</button>
       <div class="lhead">
-        <span class="lico">📷</span>
         <h2>Blind Lens</h2>
       </div>
       <p class="lhint">Pick a photo and Color Blind will read it — text, QR codes and objects. Everything happens on your device.</p>
 
       <div class="lstage">
         <div class="lpreview" id="lensPreview">
-          <div class="lph">🖼️</div>
           <span>No photo yet</span>
         </div>
         <img id="lensImg" alt="" hidden>
@@ -505,7 +490,7 @@
         mb.classList.add('hasav');
       }else{
         profAvatar.style.backgroundImage = '';
-        profAvatar.textContent = '👤';
+        profAvatar.textContent = p.name.trim().charAt(0).toUpperCase();
         mb.style.backgroundImage = '';
         mb.classList.remove('hasav');
       }
@@ -517,7 +502,7 @@
       profHint.textContent = 'Add your name and a photo. Everything stays on your device.';
       profName.value = '';
       profAvatar.style.backgroundImage = '';
-      profAvatar.textContent = '👤';
+      profAvatar.textContent = '';
       mb.style.backgroundImage = '';
       mb.classList.remove('hasav');
       welcomeEl.classList.remove('on');
@@ -607,7 +592,6 @@
     }
     histEl.innerHTML = `<div class="hhead"><span>Recent searches</span><button id="hclear">Clear all</button></div>` +
       a.map(t=>`<div class="hrow" data-t="${encodeURIComponent(t)}">
-        <span class="hico">🕘</span>
         <span class="htxt">${t.replace(/</g,'&lt;')}</span>
         <button class="hdel" title="Remove">✕</button>
       </div>`).join('');
@@ -731,8 +715,8 @@
           <div class="atitle">${title}</div>
           ${desc ? `<div class="adesc">${desc}</div>` : ''}
           <div class="afoot">
-            ${wiki ? `<span class="srcbadge">📖 Wikipedia</span>` : ''}
-            ${ddg.text ? `<span class="srcbadge">🦆 DuckDuckGo</span>` : ''}
+            ${wiki ? `<span class="srcbadge">Wikipedia</span>` : ''}
+            ${ddg.text ? `<span class="srcbadge">DuckDuckGo</span>` : ''}
           </div>
         </div>
       </div>
@@ -872,7 +856,7 @@
 
     if(qr){
       const isUrl = /^https?:\/\//i.test(qr);
-      html += `<div class="lcard"><h4>🔗 Code found</h4>
+      html += `<div class="lcard"><h4>Code found</h4>
         <div class="ltext">${qr.replace(/</g,'&lt;')}</div>
         ${isUrl ? `<a class="lact" href="${qr}" target="_blank" rel="noopener">Open link →</a>` :
           `<a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(qr)}" target="_blank" rel="noopener">Search this →</a>`}
@@ -880,7 +864,7 @@
     }
 
     if(objs.length){
-      html += `<div class="lcard"><h4>👁️ Objects</h4>` +
+      html += `<div class="lcard"><h4>Objects</h4>` +
         objs.map(o=>`<div class="lobj"><span>${o.className}</span><span class="lpct">${Math.round(o.probability*100)}%</span></div>`).join('') +
         `<a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(objs[0].className)}" target="_blank" rel="noopener">Search "${objs[0].className}" →</a>` +
       `</div>`;
@@ -888,14 +872,14 @@
 
     if(text){
       const short = text.replace(/\s+/g,' ').trim();
-      html += `<div class="lcard"><h4>📝 Text</h4>
+      html += `<div class="lcard"><h4>Text</h4>
         <div class="ltext">${text.replace(/</g,'&lt;')}</div>
         <a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(short.slice(0,120))}" target="_blank" rel="noopener">Search this text →</a>
       </div>`;
     }
 
     if(!html){
-      html = `<div class="lcard"><h4>🤷 Nothing found</h4>
+      html = `<div class="lcard"><h4>Nothing found</h4>
         <div class="ltext">Could not read text, a code or a known object in this photo. Try a clearer, closer picture.</div></div>`;
     }
 
