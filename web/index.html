@@ -28,7 +28,7 @@
     font-family:'Segoe UI',Roboto,system-ui,-apple-system,sans-serif;
     background:var(--bg);color:var(--ink);
     display:flex;flex-direction:column;align-items:center;
-    min-height:100vh;padding:24px 24px 90px;
+    min-height:100vh;padding:24px 24px 60px;
     position:relative;overflow-x:hidden;
     transition:background .3s,color .3s;
   }
@@ -302,8 +302,8 @@
   footer{
     position:fixed;bottom:0;left:0;right:0;
     display:flex;justify-content:space-between;align-items:center;
-    padding:12px 20px;font-size:12.5px;color:var(--soft);
-    background:var(--bg2);border-top:1px solid var(--line);flex-wrap:wrap;gap:8px;
+    padding:7px 18px;font-size:12px;color:var(--soft);
+    background:var(--bg2);border-top:1px solid var(--line);flex-wrap:wrap;gap:6px;
   }
   footer .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 </style>
@@ -374,10 +374,6 @@
       <div class="hist" id="hist"></div>
     </div>
 
-    <div class="btns">
-      <button type="submit" form="f" class="primary">Color Blind Search</button>
-    </div>
-
     <div class="article" id="article"></div>
     <div class="related" id="related"></div>
   </div>
@@ -419,7 +415,7 @@
 
   <footer>
     <div><span class="dot" style="background:var(--c1)"></span><span class="dot" style="background:var(--c2)"></span><span class="dot" style="background:var(--c3)"></span><span class="dot" style="background:var(--c4)"></span> Color Blind</div>
-    <div>Sources: Wikipedia · DuckDuckGo · Google · Bing</div>
+    <div>Made by Clio 🤖</div>
   </footer>
 
   <!-- ===== Blind Lens ===== -->
