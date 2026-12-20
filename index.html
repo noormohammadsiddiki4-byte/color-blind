@@ -225,6 +225,29 @@
   .mbox p{color:var(--soft);font-size:14px;line-height:1.6}
   .mbox .ver{color:var(--soft);font-size:12px;margin-top:14px}
   .mbox .close{position:absolute;top:14px;right:14px;border:0;background:transparent;color:var(--soft);font-size:20px;cursor:pointer}
+  /* about feature list */
+  .feat{margin-top:18px;text-align:left;display:flex;flex-direction:column;gap:12px}
+  .frow{display:flex;gap:12px;align-items:flex-start;font-size:13px;color:var(--soft);line-height:1.5}
+  .frow span{font-size:18px;flex:none;line-height:1.2}
+  .frow b{color:var(--ink);font-size:13.5px}
+  /* profile */
+  .pav{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;background:var(--bg2);border:1px solid var(--line);
+       display:flex;align-items:center;justify-content:center;font-size:36px;overflow:hidden;background-size:cover;background-position:center}
+  .pinput{width:100%;margin-top:14px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;
+          background:var(--bg2);color:var(--ink);font-family:inherit;font-size:14px;outline:0}
+  .pinput:focus{border-color:var(--c1)}
+  .pfile{display:block;margin-top:10px}
+  .pfile input{display:none}
+  .pfile span{display:block;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--soft);
+              font-size:13px;cursor:pointer;transition:.15s}
+  .pfile span:hover{border-color:var(--c1);color:var(--c1)}
+  .pbtns{display:flex;gap:10px;margin-top:16px}
+  .pbtns button{flex:1;font-family:inherit;font-size:14px;border-radius:8px;padding:10px;cursor:pointer;border:0}
+  .pbtns .ghost{background:var(--bg2);color:var(--soft);border:1px solid var(--line)}
+  /* welcome greeting */
+  .welcome{display:none;margin-top:10px;font-size:15px;color:var(--soft);text-align:center}
+  .welcome.on{display:block}
+  .welcome b{color:var(--ink)}
 
   footer{
     position:fixed;bottom:0;left:0;right:0;
@@ -244,6 +267,11 @@
   </div>
 
   <div class="menu" id="menu">
+    <div class="mi" id="mProfile">
+      <span class="ico">👤</span>
+      <span class="grow">Profile<span class="sub" id="profSub">Sign in for a personal touch</span></span>
+    </div>
+    <div class="msep"></div>
     <div class="mi" id="mTheme">
       <span class="ico">🌙</span>
       <span class="grow">Theme<span class="sub" id="themeSub">Light</span></span>
@@ -274,6 +302,7 @@
       </div>
     </div>
     <div class="tag">Search many sources — get the right answer</div>
+    <div class="welcome" id="welcome"></div>
 
     <div class="searchwrap">
       <form id="f">
@@ -301,8 +330,33 @@
       <button class="close" id="aboutClose">✕</button>
       <img src="icontr-192.png" alt="">
       <h2>Color Blind</h2>
-      <p>A clean, private search engine. It digs through many trusted sources — Wikipedia, DuckDuckGo, Google, Bing and more — to bring you the most accurate answer for your query.</p>
-      <div class="ver">Version 1.0 · © Color Blind</div>
+      <p>A clean, private search engine that digs through many trusted sources to bring you the most accurate answer for your query.</p>
+      <div class="feat">
+        <div class="frow"><span>🔍</span><div><b>Multi-source answers</b><br>Wikipedia &amp; DuckDuckGo combined into one clear answer.</div></div>
+        <div class="frow"><span>🔗</span><div><b>Every source, one tap</b><br>Google · Wikipedia · DuckDuckGo · Bing · Images · News.</div></div>
+        <div class="frow"><span>🕘</span><div><b>Search history</b><br>Your recent searches, saved on your device only.</div></div>
+        <div class="frow"><span>🌗</span><div><b>Light &amp; dark theme</b><br>Easy on the eyes, day or night.</div></div>
+        <div class="frow"><span>🔒</span><div><b>Private by design</b><br>No accounts, no tracking — your data never leaves your device.</div></div>
+      </div>
+      <div class="ver">Version 2.0 · Made by Clio 🤖</div>
+    </div>
+  </div>
+
+  <div class="modal" id="profile">
+    <div class="mbox">
+      <button class="close" id="profClose">✕</button>
+      <div class="pav" id="profAvatar">👤</div>
+      <h2 id="profTitle">Your Profile</h2>
+      <p id="profHint">Add your name and a photo for a personal, premium feel. Everything stays on your device.</p>
+      <input id="profName" class="pinput" type="text" placeholder="Your name" autocomplete="off">
+      <label class="pfile">
+        <input id="profPhoto" type="file" accept="image/*">
+        <span>Choose a photo</span>
+      </label>
+      <div class="pbtns">
+        <button class="primary" id="profSave">Save</button>
+        <button class="ghost" id="profOut">Sign out</button>
+      </div>
     </div>
   </div>
 
@@ -334,6 +388,83 @@
   document.getElementById('mAbout').addEventListener('click', ()=>{ document.getElementById('about').classList.add('on'); menu.classList.remove('on'); });
   document.getElementById('aboutClose').addEventListener('click', ()=> document.getElementById('about').classList.remove('on'));
   document.getElementById('about').addEventListener('click', e=>{ if(e.target.id==='about') e.target.classList.remove('on'); });
+
+  /* ================= Profile (local only, premium feel) ================= */
+  const PK = 'cb-profile';   // {name, photo}
+  const profEl = document.getElementById('profile');
+  const profName = document.getElementById('profName');
+  const profPhoto = document.getElementById('profPhoto');
+  const profAvatar = document.getElementById('profAvatar');
+  const profSub = document.getElementById('profSub');
+  const profTitle = document.getElementById('profTitle');
+  const profHint = document.getElementById('profHint');
+  const welcomeEl = document.getElementById('welcome');
+  let profPhotoData = '';
+
+  function loadProf(){ try{ return JSON.parse(localStorage.getItem(PK) || 'null'); }catch(e){ return null; } }
+  function saveProf(p){ try{ localStorage.setItem(PK, JSON.stringify(p)); }catch(e){} }
+
+  function renderProfile(){
+    const p = loadProf();
+    if(p && p.name){
+      profSub.textContent = 'Signed in as ' + p.name;
+      profTitle.textContent = 'Your Profile';
+      profHint.textContent = 'Update your name or photo anytime — it stays on your device.';
+      profName.value = p.name;
+      if(p.photo){
+        profAvatar.style.backgroundImage = `url('${p.photo}')`;
+        profAvatar.textContent = '';
+      }else{
+        profAvatar.style.backgroundImage = '';
+        profAvatar.textContent = '👤';
+      }
+      welcomeEl.innerHTML = `Welcome back, <b>${p.name.replace(/</g,'&lt;')}</b> 🤲`;
+      welcomeEl.classList.add('on');
+    }else{
+      profSub.textContent = 'Sign in for a personal touch';
+      profTitle.textContent = 'Your Profile';
+      profHint.textContent = 'Add your name and a photo for a personal, premium feel. Everything stays on your device.';
+      profName.value = '';
+      profAvatar.style.backgroundImage = '';
+      profAvatar.textContent = '👤';
+      welcomeEl.classList.remove('on');
+      welcomeEl.innerHTML = '';
+    }
+  }
+  renderProfile();
+
+  document.getElementById('mProfile').addEventListener('click', ()=>{
+    profPhotoData = (loadProf() || {}).photo || '';
+    profEl.classList.add('on'); menu.classList.remove('on');
+  });
+  document.getElementById('profClose').addEventListener('click', ()=> profEl.classList.remove('on'));
+  profEl.addEventListener('click', e=>{ if(e.target.id==='profile') e.target.classList.remove('on'); });
+
+  profPhoto.addEventListener('change', ()=>{
+    const f = profPhoto.files && profPhoto.files[0];
+    if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      profPhotoData = rd.result;
+      profAvatar.style.backgroundImage = `url('${profPhotoData}')`;
+      profAvatar.textContent = '';
+    };
+    rd.readAsDataURL(f);
+  });
+
+  document.getElementById('profSave').addEventListener('click', ()=>{
+    const name = profName.value.trim();
+    if(!name){ profName.focus(); return; }
+    saveProf({name, photo: profPhotoData});
+    renderProfile();
+    profEl.classList.remove('on');
+  });
+  document.getElementById('profOut').addEventListener('click', ()=>{
+    try{ localStorage.removeItem(PK); }catch(e){}
+    profPhotoData = '';
+    renderProfile();
+    profEl.classList.remove('on');
+  });
 
   /* ================= Search History (local only) ================= */
   const HK = 'cb-history';      // history list
