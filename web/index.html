@@ -50,10 +50,10 @@
     pointer-events:none;
   }
 
-  /* ---- Top bar: 3-dot (left) + theme (right) ---- */
+  /* ---- Top bar: 3-dot (right) ---- */
   .topbar{
     position:fixed;top:0;left:0;right:0;z-index:20;
-    display:flex;justify-content:space-between;align-items:center;
+    display:flex;justify-content:flex-end;align-items:center;
     padding:14px 18px;
   }
   .iconbtn{
@@ -66,7 +66,7 @@
 
   /* ---- Dropdown menu ---- */
   .menu{
-    position:fixed;top:60px;left:18px;z-index:30;
+    position:fixed;top:60px;right:18px;z-index:30;
     background:var(--card);border:1px solid var(--line);border-radius:12px;
     box-shadow:0 8px 28px rgba(0,0,0,.28);min-width:230px;padding:8px;
     display:none;overflow:hidden;
@@ -241,7 +241,6 @@
     <button class="iconbtn" id="menuBtn" title="Menu">
       <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
     </button>
-    <button class="iconbtn" id="theme" title="Toggle theme">🌙</button>
   </div>
 
   <div class="menu" id="menu">
@@ -314,11 +313,9 @@
 
 <script>
   /* ================= Theme ================= */
-  const themeBtn = document.getElementById('theme');
   const themeSub = document.getElementById('themeSub');
   function setTheme(t){
     document.documentElement.setAttribute('data-theme', t);
-    themeBtn.textContent = (t === 'dark') ? '☀️' : '🌙';
     themeSub.textContent = (t === 'dark') ? 'Dark' : 'Light';
     try{ localStorage.setItem('cb-theme', t); }catch(e){}
   }
@@ -326,7 +323,6 @@
   try{ saved = localStorage.getItem('cb-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'); }catch(e){}
   setTheme(saved);
   function toggleTheme(){ setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
-  themeBtn.addEventListener('click', toggleTheme);
 
   /* ================= 3-dot menu ================= */
   const menuBtn = document.getElementById('menuBtn');
