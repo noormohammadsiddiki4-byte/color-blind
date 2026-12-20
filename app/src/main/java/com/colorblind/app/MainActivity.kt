@@ -64,8 +64,8 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(web)
 
-        // Color Blind — live site
-        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/")
+        // Color Blind — live site (version query busts CDN/WebView cache)
+        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=87")
     }
 
     @Deprecated("Deprecated in Java")
