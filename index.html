@@ -150,6 +150,61 @@
   .hrow .hdel:hover{color:var(--c2)}
   .hempty{color:var(--soft);font-size:13.5px;text-align:center;padding:18px 0}
 
+  /* ---- Quick chips under the search bar (Google-style) ---- */
+  .chips{
+    display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;
+  }
+  .chip{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:999px;background:var(--card);
+    padding:9px 18px;font-size:14px;font-family:inherit;color:var(--ink);
+    cursor:pointer;transition:.15s;
+  }
+  .chip:hover{border-color:var(--c1);color:var(--c1);box-shadow:0 2px 10px rgba(66,133,244,.18)}
+  .chip svg{width:17px;height:17px;flex:none}
+  html[data-theme="dark"] .chip:hover{color:#8ab4f8;border-color:#8ab4f8}
+
+  /* ---- Translate panel ---- */
+  .trpanel{
+    width:100%;max-width:584px;margin-top:26px;display:none;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:20px 22px;box-shadow:0 2px 14px rgba(32,33,36,.06);
+  }
+  .trpanel.on{display:block;animation:pop .16s ease-out}
+  .trlangs{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .trlangs select{
+    flex:1;font-family:inherit;font-size:14px;color:var(--ink);background:var(--bg2);
+    border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;outline:0;
+  }
+  .trswap{
+    flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);
+    background:var(--card);color:var(--soft);cursor:pointer;display:flex;align-items:center;
+    justify-content:center;transition:.15s;
+  }
+  .trswap:hover{color:var(--c1);border-color:var(--c1);transform:rotate(180deg)}
+  .trswap svg{width:18px;height:18px}
+  .trbox{
+    width:100%;min-height:96px;resize:vertical;font-family:inherit;font-size:15.5px;
+    line-height:1.6;color:var(--ink);background:var(--bg2);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;outline:0;
+  }
+  .trbox:focus{border-color:var(--c1)}
+  .trout{
+    width:100%;min-height:72px;margin-top:12px;font-size:15.5px;line-height:1.6;
+    color:var(--ink);background:var(--bg2);border:1px dashed var(--line);
+    border-radius:12px;padding:12px 14px;white-space:pre-wrap;
+  }
+  .trout.empty{color:var(--soft);font-style:italic}
+  .trfoot{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+  .trfoot .trnote{font-size:12px;color:var(--soft);flex:1}
+  .trgo{
+    font-family:inherit;font-size:14px;color:#fff;
+    background:linear-gradient(90deg,var(--c1),var(--c4));border:0;border-radius:8px;
+    padding:10px 22px;cursor:pointer;transition:.15s;
+  }
+  .trgo:hover{filter:brightness(1.05);box-shadow:0 2px 10px rgba(66,133,244,.35)}
+  .trgo:disabled{opacity:.55;cursor:default;filter:none;box-shadow:none}
+
   .btns{display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap}
   button.primary{
     font-family:inherit;font-size:14px;color:#fff;
@@ -392,6 +447,35 @@
         </div>
       </form>
       <div class="hist" id="hist"></div>
+    </div>
+
+    <div class="chips" id="chips">
+      <button type="button" class="chip" id="chipTranslate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h10"/><path d="M9 3v2"/><path d="M11 5c0 4-3 8-7 9"/>
+          <path d="M6 9c1 3 4 5 7 6"/><path d="M13 21l4-10 4 10"/><path d="M14.5 17h5"/>
+        </svg>
+        Translate
+      </button>
+    </div>
+
+    <div class="trpanel" id="trPanel">
+      <div class="trlangs">
+        <select id="trFrom" aria-label="Source language"></select>
+        <button type="button" class="trswap" id="trSwap" title="Swap languages">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 4v13"/><path d="M4 7l3-3 3 3"/>
+            <path d="M17 20V7"/><path d="M20 17l-3 3-3-3"/>
+          </svg>
+        </button>
+        <select id="trTo" aria-label="Target language"></select>
+      </div>
+      <textarea class="trbox" id="trIn" placeholder="Type or paste text to translate…"></textarea>
+      <div class="trout empty" id="trOut">Translation will appear here…</div>
+      <div class="trfoot">
+        <span class="trnote" id="trNote">On-device app · translation uses the internet</span>
+        <button type="button" class="trgo" id="trGo">Translate</button>
+      </div>
     </div>
 
     <div class="article" id="article"></div>
@@ -825,10 +909,111 @@
     </div>`;
   }
 
+  /* ================= Translate (Google-style chip) ================= */
+  const TR_LANGS = [
+    ['auto','Auto Detect'],['bn','Bengali'],['en','English'],['ar','Arabic'],['hi','Hindi'],
+    ['ur','Urdu'],['fa','Persian'],['fr','French'],['es','Spanish'],['de','German'],
+    ['it','Italian'],['pt','Portuguese'],['ru','Russian'],['zh','Chinese'],['ja','Japanese'],
+    ['ko','Korean'],['tr','Turkish'],['id','Indonesian'],['ms','Malay'],['ne','Nepali'],
+    ['si','Sinhala'],['th','Thai'],['vi','Vietnamese'],['nl','Dutch'],['pl','Polish'],
+    ['uk','Ukrainian'],['ta','Tamil'],['te','Telugu'],['ml','Malayalam'],['gu','Gujarati'],
+    ['pa','Punjabi'],['mr','Marathi'],['sw','Swahili'],['ha','Hausa'],['he','Hebrew'],
+    ['el','Greek'],['sv','Swedish'],['ro','Romanian'],['cs','Czech'],['da','Danish'],
+    ['fi','Finnish'],['no','Norwegian'],['hu','Hungarian'],['bg','Bulgarian'],['fil','Filipino']
+  ];
+  const trPanel = document.getElementById('trPanel');
+  const trFrom  = document.getElementById('trFrom');
+  const trTo    = document.getElementById('trTo');
+  const trIn    = document.getElementById('trIn');
+  const trOut   = document.getElementById('trOut');
+  const trGo    = document.getElementById('trGo');
+  const trSwap  = document.getElementById('trSwap');
+  const trNote  = document.getElementById('trNote');
+  const chipTranslate = document.getElementById('chipTranslate');
+
+  function fillLangs(){
+    const opts = TR_LANGS.map(([code,name])=>`<option value="${code}">${name}</option>`).join('');
+    trFrom.innerHTML = opts;
+    trTo.innerHTML   = opts;
+    trFrom.value = 'auto';
+    trTo.value   = 'bn';
+  }
+  fillLangs();
+
+  function trOpen(){
+    const on = trPanel.classList.toggle('on');
+    if(on){
+      articleEl.classList.remove('on');
+      relatedEl.classList.remove('on');
+      wrap.classList.add('shrunk');
+      closeHist();
+      setTimeout(()=>trIn.focus(), 60);
+    }
+  }
+  chipTranslate.addEventListener('click', trOpen);
+
+  trSwap.addEventListener('click', ()=>{
+    const a = trFrom.value, b = trTo.value;
+    if(a === 'auto'){ trFrom.value = b; trTo.value = 'bn'; return; }
+    trFrom.value = b; trTo.value = a;
+    if(trOut.textContent && !trOut.classList.contains('empty')){
+      trIn.value = trOut.textContent;
+      trOut.textContent = '';
+      trOut.classList.add('empty');
+      trOut.textContent = 'Translation will appear here…';
+    }
+  });
+
+  // Free, key-less translation: MyMemory first, LibreTranslate as fallback.
+  async function translateText(text, from, to){
+    if(from === 'auto') from = 'Autodetect';
+    const mm = 'https://api.mymemory.translated.net/get?q=' +
+      encodeURIComponent(text) + '&langpair=' + encodeURIComponent(from + '|' + to);
+    try{
+      const r = await fetch(mm);
+      const d = await r.json();
+      const t = d && d.responseData && d.responseData.translatedText;
+      if(t && d.responseStatus === 200) return t;
+    }catch(e){}
+    // fallback: LibreTranslate public instance
+    try{
+      const r = await fetch('https://libretranslate.com/translate', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({q:text, source: (from==='Autodetect'?'auto':from), target:to, format:'text'})
+      });
+      const d = await r.json();
+      if(d && d.translatedText) return d.translatedText;
+    }catch(e){}
+    return null;
+  }
+
+  async function doTranslate(){
+    const text = trIn.value.trim();
+    if(!text){ trIn.focus(); return; }
+    trGo.disabled = true;
+    const old = trGo.textContent;
+    trGo.textContent = 'Translating…';
+    trOut.classList.remove('empty');
+    trOut.textContent = '…';
+    const res = await translateText(text, trFrom.value, trTo.value);
+    trGo.disabled = false;
+    trGo.textContent = old;
+    if(res){
+      trOut.textContent = res;
+      trNote.textContent = 'Translated with a free service · verify important text';
+    }else{
+      trOut.classList.add('empty');
+      trOut.textContent = 'Could not translate right now. Check your internet and try again.';
+      trNote.textContent = 'Translation needs an internet connection';
+    }
+  }
+  trGo.addEventListener('click', doTranslate);
+
   async function doSearch(term){
     if(!term) return;
     closeHist();
     addHist(term);
+    trPanel.classList.remove('on');
     wrap.classList.add('shrunk');
     articleEl.classList.add('on');
     articleEl.innerHTML = '<div class="msg"><div class="spinner"></div>Digging through many sources…</div>';
