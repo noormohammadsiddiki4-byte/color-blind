@@ -203,6 +203,29 @@
   .rsnip{color:var(--soft);font-size:13.5px;margin-top:3px;line-height:1.55}
 
   .msg{color:var(--soft);font-size:14px;text-align:center;padding:26px 0}
+
+  /* ---- Smart Answer Box ---- */
+  .sabox{
+    border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:22px;
+    background:var(--bg2);
+  }
+  html[data-theme="dark"] .sabox{background:rgba(138,180,248,.06);border-color:rgba(138,180,248,.22)}
+  .sabox .sakind{
+    font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--soft);
+    display:flex;align-items:center;gap:7px;margin-bottom:9px;
+  }
+  .sabox .sakind .sadot{width:8px;height:8px;border-radius:50%;background:var(--c1)}
+  .sabox .saq{font-size:13.5px;color:var(--soft);margin-bottom:6px}
+  .sabox .saval{font-size:30px;font-weight:700;line-height:1.2;color:var(--ink);word-break:break-word}
+  .sabox .saval .saunit{font-size:17px;font-weight:600;color:var(--soft);margin-left:6px}
+  .sabox .sanote{font-size:12.5px;color:var(--soft);margin-top:7px}
+  .sabox .sagrid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .sabox .sacell{
+    flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;
+  }
+  .sabox .sacell .salbl{font-size:11.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
+  .sabox .sacell .sav2{font-size:19px;font-weight:700;margin-top:3px}
   .spinner{
     width:26px;height:26px;border-radius:50%;
     border:3px solid var(--line);border-top-color:var(--c1);
@@ -686,6 +709,122 @@
     ];
   }
 
+  /* ================= Smart Answer (instant, no API) ================= */
+  const SA_NUM = '(\\d+(?:\\.\\d+)?)';
+
+  // 1) Pure calculator: "12*8", "200/5", "2^10", "15% of 80"
+  function saCalc(t){
+    let s = t.trim().toLowerCase()
+      .replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**')
+      .replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-')
+      .replace(/\btimes\b/g,'*').replace(/\bdivided by\b/g,'/');
+    // "15% of 80"
+    let m = s.match(new RegExp(SA_NUM+'\\s*%\\s*of\\s*'+SA_NUM));
+    if(m) return { value: (parseFloat(m[1])/100*parseFloat(m[2])), expr: t.trim() };
+    // bare "15%"
+    m = s.match(new RegExp('^'+SA_NUM+'\\s*%$'));
+    if(m) return { value: parseFloat(m[1])/100, expr: t.trim() };
+    // safe math expression only
+    if(!/^[-+*/().\d\s*]+$/.test(s)) return null;
+    if(!/[-+*/]|\*\*/.test(s)) return null;
+    try{
+      const v = Function('"use strict";return ('+s+')')();
+      if(typeof v === 'number' && isFinite(v)) return { value: v, expr: t.trim() };
+    }catch(e){}
+    return null;
+  }
+
+  // 2) Unit / currency conversion: "10 km to miles", "5 usd in bdt"
+  const SA_UNITS = {
+    km:{base:'m',f:1000,u:'km'}, m:{base:'m',f:1,u:'m'}, cm:{base:'m',f:0.01,u:'cm'},
+    mm:{base:'m',f:0.001,u:'mm'}, mile:{base:'m',f:1609.344,u:'miles'}, miles:{base:'m',f:1609.344,u:'miles'},
+    ft:{base:'m',f:0.3048,u:'ft'}, feet:{base:'m',f:0.3048,u:'ft'}, inch:{base:'m',f:0.0254,u:'in'},
+    inches:{base:'m',f:0.0254,u:'in'}, yard:{base:'m',f:0.9144,u:'yd'}, yards:{base:'m',f:0.9144,u:'yd'},
+    kg:{base:'g',f:1000,u:'kg'}, g:{base:'g',f:1,u:'g'}, gram:{base:'g',f:1,u:'g'}, grams:{base:'g',f:1,u:'g'},
+    lb:{base:'g',f:453.592,u:'lb'}, lbs:{base:'g',f:453.592,u:'lb'}, pound:{base:'g',f:453.592,u:'lb'}, pounds:{base:'g',f:453.592,u:'lb'},
+    oz:{base:'g',f:28.3495,u:'oz'}, tonne:{base:'g',f:1e6,u:'t'}, ton:{base:'g',f:1e6,u:'t'},
+    l:{base:'l',f:1,u:'L'}, litre:{base:'l',f:1,u:'L'}, liter:{base:'l',f:1,u:'L'}, liters:{base:'l',f:1,u:'L'}, litres:{base:'l',f:1,u:'L'},
+    ml:{base:'l',f:0.001,u:'mL'}, gallon:{base:'l',f:3.78541,u:'gal'}, gallons:{base:'l',f:3.78541,u:'gal'},
+    c:{base:'c',f:1,u:'°C'}, celsius:{base:'c',f:1,u:'°C'}, f:{base:'f',f:1,u:'°F'}, fahrenheit:{base:'f',f:1,u:'°F'},
+    hour:{base:'s',f:3600,u:'h'}, hours:{base:'s',f:3600,u:'h'}, hr:{base:'s',f:3600,u:'h'},
+    minute:{base:'s',f:60,u:'min'}, minutes:{base:'s',f:60,u:'min'}, min:{base:'s',f:60,u:'min'},
+    second:{base:'s',f:1,u:'s'}, seconds:{base:'s',f:1,u:'s'}, day:{base:'s',f:86400,u:'d'}, days:{base:'s',f:86400,u:'d'}
+  };
+  function saConvert(t){
+    const m = t.trim().toLowerCase().match(new RegExp('^'+SA_NUM+'\\s*([a-z°]+)\\s*(?:to|in|into|=)\\s*([a-z°]+)$'));
+    if(!m) return null;
+    const val = parseFloat(m[1]), from = m[2], to = m[3];
+    // temperature
+    const tempC = v => v, tempF = v => v;
+    if((from==='c'||from==='celsius'||from==='°c') && (to==='f'||to==='fahrenheit'||to==='°f'))
+      return { value: val*9/5+32, from:val+'°C', to:'°F', kind:'temp' };
+    if((from==='f'||from==='fahrenheit'||from==='°f') && (to==='c'||to==='celsius'||to==='°c'))
+      return { value: (val-32)*5/9, from:val+'°F', to:'°C', kind:'temp' };
+    const A = SA_UNITS[from], B = SA_UNITS[to];
+    if(A && B && A.base === B.base && A.base !== 'c' && A.base !== 'f'){
+      const out = val * A.f / B.f;
+      return { value: out, from: val+' '+A.u, to: B.u, kind:'unit' };
+    }
+    return null;
+  }
+
+  // 3) Date & time: "time in dhaka", "date", "time"
+  function saTime(t){
+    const s = t.trim().toLowerCase();
+    if(s === 'date' || s === 'today' || s === 'what is the date' || s === 'আজকের তারিখ'){
+      const d = new Date();
+      return { kind:'date', label:'Today',
+        main: d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}) };
+    }
+    let m = s.match(/^(?:time|what time is it|current time)(?:\s+in\s+(.+))?$/);
+    if(m){
+      const place = m[1];
+      const now = new Date();
+      if(!place) return { kind:'time', label:'Local time', main: now.toLocaleTimeString() };
+      return { kind:'time', label:'Time in '+place.replace(/\b\w/g,c=>c.toUpperCase()),
+               main: now.toLocaleTimeString(), note:'Your device time (timezone-based answer coming soon)' };
+    }
+    return null;
+  }
+
+  function saAnswer(t){
+    try{
+      const c = saCalc(t);
+      if(c) return { kind:'calc', label:'Calculator', main: fmtNum(c.value), note:c.expr };
+      const cv = saConvert(t);
+      if(cv){
+        if(cv.kind==='temp')
+          return { kind:'unit', label:'Temperature', main: fmtNum(cv.value)+' '+cv.to, note:cv.from+' =' };
+        return { kind:'unit', label:'Conversion', main: fmtNum(cv.value)+' '+cv.to, note:cv.from+' =' };
+      }
+      const tm = saTime(t);
+      if(tm) return tm;
+    }catch(e){}
+    return null;
+  }
+
+  function fmtNum(n){
+    if(!isFinite(n)) return '—';
+    const r = Math.round(n*1e6)/1e6;
+    return r.toLocaleString(undefined,{maximumFractionDigits:6});
+  }
+
+  function renderSA(sa){
+    if(!sa) return '';
+    let inner = '';
+    if(sa.kind==='calc' || sa.kind==='unit'){
+      inner = `<div class="saval">${sa.main}</div>` +
+              (sa.note ? `<div class="sanote">${sa.note}</div>` : '');
+    }else if(sa.kind==='date' || sa.kind==='time'){
+      inner = `<div class="saval">${sa.main}</div>` +
+              (sa.note ? `<div class="sanote">${sa.note}</div>` : '');
+    }
+    return `<div class="sabox">
+      <div class="sakind"><span class="sadot"></span>${sa.label||'Smart answer'}</div>
+      ${inner}
+    </div>`;
+  }
+
   async function doSearch(term){
     if(!term) return;
     closeHist();
@@ -696,11 +835,15 @@
     relatedEl.classList.remove('on');
     relatedEl.innerHTML = '';
 
+    // instant Smart Answer (calculator / conversion / date-time)
+    const sa = saAnswer(term);
+    const saHTML = renderSA(sa);
+
     // fetch Wikipedia + DuckDuckGo together
     const [wiki, ddg] = await Promise.all([ wikiAnswer(term), ddgAnswer(term) ]);
 
     if(!wiki && !ddg.text){
-      articleEl.innerHTML = `<div class="msg">No clear answer found for “${term}”.<br>Try a different spelling or a broader term.</div>`;
+      articleEl.innerHTML = saHTML + `<div class="msg">No clear answer found for “${term}”.<br>Try a different spelling or a broader term.</div>`;
       renderSources(term, null);
       return;
     }
@@ -719,6 +862,7 @@
     }
 
     articleEl.innerHTML = `
+      ${saHTML}
       <div class="ahead">
         ${thumb ? `<img class="athumb" src="${thumb}" alt="">` : ''}
         <div>
