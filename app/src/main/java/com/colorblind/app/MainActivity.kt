@@ -130,10 +130,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(web)
-        Toast.makeText(this, "Voice update 3", Toast.LENGTH_LONG).show()
 
         // Color Blind — live site (version query busts CDN/WebView cache)
-        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=91")
+        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=92")
     }
 
     @Deprecated("Deprecated in Java")
