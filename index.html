@@ -195,8 +195,7 @@
     border-radius:12px;padding:12px 14px;white-space:pre-wrap;
   }
   .trout.empty{color:var(--soft);font-style:italic}
-  .trfoot{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
-  .trfoot .trnote{font-size:12px;color:var(--soft);flex:1}
+  .trfoot{display:flex;align-items:center;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
   .trgo{
     font-family:inherit;font-size:14px;color:#fff;
     background:linear-gradient(90deg,var(--c1),var(--c4));border:0;border-radius:8px;
@@ -473,7 +472,6 @@
       <textarea class="trbox" id="trIn" placeholder="Type or paste text to translate…"></textarea>
       <div class="trout empty" id="trOut">Translation will appear here…</div>
       <div class="trfoot">
-        <span class="trnote" id="trNote">On-device app · translation uses the internet</span>
         <button type="button" class="trgo" id="trGo">Translate</button>
       </div>
     </div>
@@ -928,7 +926,6 @@
   const trOut   = document.getElementById('trOut');
   const trGo    = document.getElementById('trGo');
   const trSwap  = document.getElementById('trSwap');
-  const trNote  = document.getElementById('trNote');
   const chipTranslate = document.getElementById('chipTranslate');
 
   function fillLangs(){
@@ -1000,11 +997,9 @@
     trGo.textContent = old;
     if(res){
       trOut.textContent = res;
-      trNote.textContent = 'Translated with a free service · verify important text';
     }else{
       trOut.classList.add('empty');
       trOut.textContent = 'Could not translate right now. Check your internet and try again.';
-      trNote.textContent = 'Translation needs an internet connection';
     }
   }
   trGo.addEventListener('click', doTranslate);
