@@ -5,11 +5,15 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
+import org.json.JSONObject
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
@@ -17,6 +21,23 @@ class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private val FILE_CHOOSER_REQUEST = 1001
+
+    private val VOICE_REQUEST = 1002
+
+    // Voice search through the phone's speech service (no mic permission needed)
+    inner class VoiceBridge {
+        @JavascriptInterface
+        fun start(lang: String) = runOnUiThread {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+            try {
+                startActivityForResult(intent, VOICE_REQUEST)
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "Voice search is not available", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,6 +55,7 @@ class MainActivity : AppCompatActivity() {
             allowContentAccess = true
         }
 
+        web.addJavascriptInterface(VoiceBridge(), "AndroidVoice")
         web.webViewClient = WebViewClient()
 
         // Handle <input type="file"> so the gallery opens for photo picking
@@ -65,11 +87,18 @@ class MainActivity : AppCompatActivity() {
         setContentView(web)
 
         // Color Blind — live site (version query busts CDN/WebView cache)
-        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=87")
+        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=88")
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == VOICE_REQUEST) {
+            val text = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (resultCode == RESULT_OK && text != null) {
+                web.evaluateJavascript("window.voiceResult(${JSONObject.quote(text)})", null)
+            }
+            return
+        }
         if (requestCode == FILE_CHOOSER_REQUEST) {
             val results: Array<Uri>? = when {
                 resultCode != RESULT_OK -> null
