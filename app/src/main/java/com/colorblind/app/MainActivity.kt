@@ -23,6 +23,20 @@ class MainActivity : AppCompatActivity() {
     private val FILE_CHOOSER_REQUEST = 1001
 
     private val VOICE_REQUEST = 1002
+    private val VOICE_HOOK = """
+        (function(){
+          if (window.voiceHooked) return;
+          window.voiceHooked = true;
+          document.addEventListener('click', function(e){
+            var b = document.getElementById('chipVoice');
+            if (!b || !b.contains(e.target)) return;
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            var q = document.getElementById('q');
+            AndroidVoice.start(/[\u0980-\u09FF]/.test(q.value) ? 'bn-BD' : 'en-US');
+          }, true);
+        })();
+    """
 
     // Voice search through the phone's speech service (no mic permission needed)
     inner class VoiceBridge {
@@ -56,7 +70,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         web.addJavascriptInterface(VoiceBridge(), "AndroidVoice")
-        web.webViewClient = WebViewClient()
+        // Make the Voice button use the phone's speech service, whatever the page does
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                view?.evaluateJavascript(VOICE_HOOK, null)
+            }
+        }
 
         // Handle <input type="file"> so the gallery opens for photo picking
         web.webChromeClient = object : WebChromeClient() {
@@ -87,7 +106,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(web)
 
         // Color Blind — live site (version query busts CDN/WebView cache)
-        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=88")
+        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=90")
     }
 
     @Deprecated("Deprecated in Java")
@@ -95,7 +114,9 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == VOICE_REQUEST) {
             val text = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
             if (resultCode == RESULT_OK && text != null) {
-                web.evaluateJavascript("window.voiceResult(${JSONObject.quote(text)})", null)
+                web.evaluateJavascript(
+                    "document.getElementById('q').value = ${JSONObject.quote(text)};" +
+                    "document.getElementById('f').requestSubmit();", null)
             }
             return
         }
