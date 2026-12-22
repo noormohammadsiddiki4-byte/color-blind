@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icon-16.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Color Blind</title>
+<meta name="description" content="Color Blind — a clean search engine that digs through many sources for the right answer.">
+<style>
+  :root{
+    --c1:#4285F4; --c2:#EA4335; --c3:#FBBC05; --c4:#34A853;
+    --ink:#202124; --soft:#5f6368; --line:#dfe1e5;
+    --bg:#ffffff; --card:#ffffff; --bg2:#f2f2f2;
+    --hover:#f1f3f4;
+  }
+  html[data-theme="dark"]{
+    --ink:#e8eaed; --soft:#9aa0a6; --line:#3c4043;
+    --bg:#0b0f1a; --card:#151b28; --bg2:#0f1420;
+    --hover:#1d2534;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',Roboto,system-ui,-apple-system,sans-serif;
+    background:var(--bg);color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;
+    min-height:100vh;padding:24px 24px 60px;
+    position:relative;overflow-x:hidden;
+    transition:background .3s,color .3s;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;
+    background:
+      radial-gradient(circle at 18% 22%, rgba(66,133,244,.20), transparent 50%),
+      radial-gradient(circle at 82% 18%, rgba(234,67,53,.16), transparent 50%),
+      radial-gradient(circle at 75% 78%, rgba(251,188,5,.18), transparent 50%),
+      radial-gradient(circle at 25% 82%, rgba(52,168,83,.16), transparent 50%);
+    filter:blur(30px);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:-1;opacity:.5;
+    background-image:radial-gradient(var(--line) 1px, transparent 1px);
+    background-size:26px 26px;
+    mask-image:radial-gradient(circle at 50% 40%, #000 0%, transparent 72%);
+    -webkit-mask-image:radial-gradient(circle at 50% 40%, #000 0%, transparent 72%);
+    pointer-events:none;
+  }
+
+  /* ---- Top bar: 3-dot (right) ---- */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;z-index:20;
+    display:flex;justify-content:flex-end;align-items:center;
+    padding:14px 18px;
+  }
+  .iconbtn{
+    background:var(--card);border:1px solid var(--line);color:var(--ink);
+    width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:17px;
+    display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .iconbtn:hover{transform:scale(1.06)}
+  .iconbtn svg{width:20px;height:20px}
+  .iconbtn.hasav{background-size:cover;background-position:center;border:2px solid var(--c1)}
+  .iconbtn.hasav svg{display:none}
+
+  /* ---- Dropdown menu ---- */
+  .menu{
+    position:fixed;top:60px;right:18px;z-index:30;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 8px 28px rgba(0,0,0,.28);min-width:230px;padding:8px;
+    display:none;overflow:hidden;
+  }
+  .menu.on{display:block;animation:pop .14s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .mi{
+    display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;
+    cursor:pointer;font-size:14px;color:var(--ink);user-select:none;
+  }
+  .mi:hover{background:var(--hover)}
+  .mi .grow{flex:1}
+  .mi .sub{font-size:11.5px;color:var(--soft);display:block;margin-top:1px}
+  .msep{height:1px;background:var(--line);margin:6px 4px}
+  /* toggle switch */
+  .sw{width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;transition:.2s;flex:none}
+  .sw.on{background:var(--c4)}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .sw.on::after{left:18px}
+
+  .wrap{width:100%;max-width:720px;display:flex;flex-direction:column;align-items:center}
+  .wrap.shrunk{margin-top:6vh}
+
+  .logo{display:flex;flex-direction:column;align-items:center;gap:14px;user-select:none}
+  .logoimg{width:clamp(96px,20vw,140px);height:clamp(96px,20vw,140px);filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+  .wordmark{font-size:clamp(30px,7vw,52px);font-weight:700;letter-spacing:-1px;line-height:1.05;text-align:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+  .wordmark span{display:inline-block}
+  .oimg{width:.92em;height:.92em;vertical-align:-0.14em;margin:0 -.02em;filter:drop-shadow(0 3px 10px rgba(0,0,0,.35))}
+  .c1{color:var(--c1)} .c2{color:var(--c2)} .c3{color:var(--c3)} .c4{color:var(--c4)}
+  .tag{color:var(--soft);font-size:14px;margin-top:8px;text-align:center}
+
+  /* ---- Search bar + history dropdown ---- */
+  .searchwrap{width:100%;max-width:584px;margin-top:34px;position:relative}
+  form{width:100%}
+  .box{
+    display:flex;align-items:center;gap:10px;
+    border:1px solid var(--line);border-radius:999px;
+    padding:12px 18px;background:var(--card);
+    box-shadow:0 1px 6px rgba(32,33,36,.08);
+    transition:box-shadow .2s,border-color .2s;
+  }
+  .box:hover,.box:focus-within{box-shadow:0 2px 12px rgba(32,33,36,.16);border-color:transparent}
+  .box svg{flex:none;width:20px;height:20px;opacity:.55}
+  input{
+    flex:1;border:0;outline:0;font-size:16px;background:transparent;color:var(--ink);
+    font-family:inherit;
+  }
+  .clr{
+    flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
+    font-size:16px;display:none;padding:2px 4px;border-radius:50%;
+  }
+  .clr:hover{color:var(--ink)}
+  .box.hastext .clr{display:block}
+
+  /* history list under the bar */
+  .hist{
+    position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:15;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 8px 28px rgba(0,0,0,.22);padding:6px;display:none;
+    max-height:340px;overflow-y:auto;text-align:left;
+  }
+  .hist.on{display:block;animation:pop .14s ease-out}
+  .hhead{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 12px 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);
+  }
+  .hhead button{background:transparent;border:0;color:var(--c1);cursor:pointer;font-size:12px;font-family:inherit}
+  html[data-theme="dark"] .hhead button{color:#8ab4f8}
+  .hrow{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;
+  }
+  .hrow:hover{background:var(--hover)}
+  .hrow .htxt{flex:1;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hrow .hdel{
+    flex:none;color:var(--soft);font-size:15px;border:0;background:transparent;cursor:pointer;
+    padding:2px 6px;border-radius:50%;opacity:0;transition:.15s;
+  }
+  .hrow:hover .hdel{opacity:1}
+  .hrow .hdel:hover{color:var(--c2)}
+  .hempty{color:var(--soft);font-size:13.5px;text-align:center;padding:18px 0}
+
+  /* ---- Quick chips under the search bar (Google-style) ---- */
+  .chips{
+    display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;
+  }
+  .chip{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:999px;background:var(--card);
+    padding:9px 18px;font-size:14px;font-family:inherit;color:var(--ink);
+    cursor:pointer;transition:.15s;
+  }
+  .chip:hover{border-color:var(--c1);color:var(--c1);box-shadow:0 2px 10px rgba(66,133,244,.18)}
+  .chip svg{width:17px;height:17px;flex:none}
+  html[data-theme="dark"] .chip:hover{color:#8ab4f8;border-color:#8ab4f8}
+  .chip.listening{border-color:var(--c2);color:var(--c2);animation:chipPulse 1.1s ease-in-out infinite}
+  @keyframes chipPulse{0%,100%{box-shadow:0 0 0 0 rgba(234,67,53,.45)}50%{box-shadow:0 0 0 8px rgba(234,67,53,0)}}
+
+  /* ---- Voice listening bar ---- */
+  .voicebar{
+    width:100%;max-width:584px;margin-top:18px;display:none;align-items:center;gap:12px;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;
+    box-shadow:0 2px 14px rgba(32,33,36,.08);
+  }
+  .voicebar.on{display:flex;animation:pop .16s ease-out}
+  .voicebar .vdot{width:12px;height:12px;border-radius:50%;background:var(--c2);flex:none;animation:vblink 1s infinite}
+  @keyframes vblink{0%,100%{opacity:1}50%{opacity:.3}}
+  .voicebar .vtxt{flex:1;font-size:15px;color:var(--ink)}
+  .voicebar .vtxt .vheard{color:var(--soft);font-style:italic}
+  .voicebar .vstop{
+    flex:none;border:1px solid var(--line);background:transparent;color:var(--soft);
+    border-radius:8px;padding:7px 14px;font-family:inherit;font-size:13px;cursor:pointer;
+  }
+  .voicebar .vstop:hover{color:var(--c2);border-color:var(--c2)}
+
+  /* ---- Translate panel ---- */
+  .trpanel{
+    width:100%;max-width:584px;margin-top:26px;display:none;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:20px 22px;box-shadow:0 2px 14px rgba(32,33,36,.06);
+  }
+  .trpanel.on{display:block;animation:pop .16s ease-out}
+  .trlangs{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .trlangs select{
+    flex:1;font-family:inherit;font-size:14px;color:var(--ink);background:var(--bg2);
+    border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;outline:0;
+  }
+  .trswap{
+    flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);
+    background:var(--card);color:var(--soft);cursor:pointer;display:flex;align-items:center;
+    justify-content:center;transition:.15s;
+  }
+  .trswap:hover{color:var(--c1);border-color:var(--c1);transform:rotate(180deg)}
+  .trswap svg{width:18px;height:18px}
+  .trbox{
+    width:100%;min-height:96px;resize:vertical;font-family:inherit;font-size:15.5px;
+    line-height:1.6;color:var(--ink);background:var(--bg2);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;outline:0;
+  }
+  .trbox:focus{border-color:var(--c1)}
+  .trout{
+    width:100%;min-height:72px;margin-top:12px;font-size:15.5px;line-height:1.6;
+    color:var(--ink);background:var(--bg2);border:1px dashed var(--line);
+    border-radius:12px;padding:12px 14px;white-space:pre-wrap;
+  }
+  .trout.empty{color:var(--soft);font-style:italic}
+  .trfoot{display:flex;align-items:center;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  .trgo{
+    font-family:inherit;font-size:14px;color:#fff;
+    background:linear-gradient(90deg,var(--c1),var(--c4));border:0;border-radius:8px;
+    padding:10px 22px;cursor:pointer;transition:.15s;
+  }
+  .trgo:hover{filter:brightness(1.05);box-shadow:0 2px 10px rgba(66,133,244,.35)}
+  .trgo:disabled{opacity:.55;cursor:default;filter:none;box-shadow:none}
+
+  .btns{display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+  button.primary{
+    font-family:inherit;font-size:14px;color:#fff;
+    background:linear-gradient(90deg,var(--c1),var(--c4));border:0;border-radius:6px;
+    padding:10px 18px;cursor:pointer;transition:.15s;
+  }
+  button.primary:hover{filter:brightness(1.05);box-shadow:0 2px 10px rgba(66,133,244,.35)}
+
+  /* ---- Answer card ---- */
+  .article{
+    width:100%;margin-top:30px;display:none;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:26px 28px;box-shadow:0 2px 14px rgba(32,33,36,.06);
+  }
+  .article.on{display:block}
+  .ahead{display:flex;gap:16px;align-items:flex-start}
+  .athumb{width:88px;height:88px;border-radius:12px;object-fit:cover;flex:none;border:1px solid var(--line);background:var(--bg2)}
+  .atitle{font-size:26px;font-weight:700;line-height:1.2}
+  .adesc{color:var(--soft);font-size:13.5px;margin-top:4px}
+  .abody{margin-top:18px;font-size:15.5px;line-height:1.72;color:var(--ink)}
+  .abody p{margin-bottom:14px}
+  .abody .lead{font-weight:600}
+  .afoot{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12.5px;color:var(--soft)}
+  .afoot a{color:var(--c1);text-decoration:none}
+  html[data-theme="dark"] .afoot a{color:#8ab4f8}
+  .afoot a:hover{text-decoration:underline}
+  .srcbadge{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--soft)}
+
+  /* sources strip */
+  .sources{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+  .sources h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin-bottom:10px}
+  .srclist{display:flex;flex-wrap:wrap;gap:8px}
+  .srclink{
+    display:inline-flex;align-items:center;gap:7px;text-decoration:none;
+    background:var(--bg2);border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px;font-size:13px;color:var(--ink);transition:.15s;
+  }
+  .srclink:hover{border-color:var(--c1);color:var(--c1)}
+  .srclink .dot{width:9px;height:9px;border-radius:50%}
+
+  /* ---- Related results ---- */
+  .related{width:100%;margin-top:22px;display:none;text-align:left}
+  .related.on{display:block}
+  .related h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin-bottom:10px}
+  .rcard{padding:13px 2px;border-bottom:1px solid var(--line)}
+  .rcard:last-child{border-bottom:0}
+  .rcard a{color:var(--c1);text-decoration:none;font-size:16.5px}
+  html[data-theme="dark"] .rcard a{color:#8ab4f8}
+  .rcard a:hover{text-decoration:underline}
+  .rurl{color:var(--soft);font-size:12.5px;margin-top:2px}
+  .rsnip{color:var(--soft);font-size:13.5px;margin-top:3px;line-height:1.55}
+
+  .msg{color:var(--soft);font-size:14px;text-align:center;padding:26px 0}
+
+  /* ---- Smart Answer Box ---- */
+  .sabox{
+    border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:22px;
+    background:var(--bg2);
+  }
+  html[data-theme="dark"] .sabox{background:rgba(138,180,248,.06);border-color:rgba(138,180,248,.22)}
+  .sabox .sakind{
+    font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--soft);
+    display:flex;align-items:center;gap:7px;margin-bottom:9px;
+  }
+  .sabox .sakind .sadot{width:8px;height:8px;border-radius:50%;background:var(--c1)}
+  .sabox .saq{font-size:13.5px;color:var(--soft);margin-bottom:6px}
+  .sabox .saval{font-size:30px;font-weight:700;line-height:1.2;color:var(--ink);word-break:break-word}
+  .sabox .saval .saunit{font-size:17px;font-weight:600;color:var(--soft);margin-left:6px}
+  .sabox .sanote{font-size:12.5px;color:var(--soft);margin-top:7px}
+  .sabox .sagrid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .sabox .sacell{
+    flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;
+  }
+  .sabox .sacell .salbl{font-size:11.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
+  .sabox .sacell .sav2{font-size:19px;font-weight:700;margin-top:3px}
+  .spinner{
+    width:26px;height:26px;border-radius:50%;
+    border:3px solid var(--line);border-top-color:var(--c1);
+    animation:spin .8s linear infinite;margin:0 auto 12px;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---- About modal ---- */
+  .modal{
+    position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);
+    display:none;align-items:center;justify-content:center;padding:24px;
+  }
+  .modal.on{display:flex;animation:pop .16s ease-out}
+  .mbox{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    max-width:400px;width:100%;padding:28px;text-align:center;position:relative;
+  }
+  .mbox img{width:72px;height:72px;margin-bottom:14px}
+  .mbox h2{font-size:20px;margin-bottom:8px}
+  .mbox p{color:var(--soft);font-size:14px;line-height:1.6}
+  .mbox .ver{color:var(--soft);font-size:12px;margin-top:14px}
+  /* More by Clio */
+  .moreby{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);text-align:left}
+  .moreby .mbtitle{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
+  .moreby .mbrow{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink)}
+  .moreby .mbrow b{color:var(--c1)}
+  html[data-theme="dark"] .moreby .mbrow b{color:#8ab4f8}
+  .mbox .close{position:absolute;top:14px;right:14px;border:0;background:transparent;color:var(--soft);font-size:20px;cursor:pointer}
+  /* about feature list */
+  .feat{margin-top:18px;text-align:left;display:flex;flex-direction:column;gap:12px}
+  .frow{display:flex;gap:12px;align-items:flex-start;font-size:13px;color:var(--soft);line-height:1.5}
+  .frow span{font-size:18px;flex:none;line-height:1.2}
+  .frow b{color:var(--ink);font-size:13.5px}
+  /* profile */
+  .pav{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;background:var(--bg2);border:1px solid var(--line);
+       display:flex;align-items:center;justify-content:center;font-size:36px;overflow:hidden;background-size:cover;background-position:center}
+  .pinput{width:100%;margin-top:14px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;
+          background:var(--bg2);color:var(--ink);font-family:inherit;font-size:14px;outline:0}
+  .pinput:focus{border-color:var(--c1)}
+  .pfile{display:block;margin-top:10px}
+  .pfile input{display:none}
+  .pfile span{display:block;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--soft);
+              font-size:13px;cursor:pointer;transition:.15s}
+  .pfile span:hover{border-color:var(--c1);color:var(--c1)}
+  .pbtns{display:flex;gap:10px;margin-top:16px}
+  .pbtns button{flex:1;font-family:inherit;font-size:14px;border-radius:8px;padding:10px;cursor:pointer;border:0}
+  .pbtns .ghost{background:var(--bg2);color:var(--soft);border:1px solid var(--line)}
+  /* welcome greeting */
+  .welcome{display:none;margin-top:10px;font-size:15px;color:var(--soft);text-align:center}
+  .welcome.on{display:block}
+  .welcome b{color:var(--ink)}
+
+  /* ---- Blind Lens ---- */
+  .lensbtn{
+    flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
+    width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    transition:.15s;padding:0;
+  }
+  .lensbtn svg{width:20px;height:20px}
+  .lensbtn:hover{color:var(--c1);background:var(--hover)}
+  .lbox{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    max-width:440px;width:100%;padding:24px;position:relative;max-height:90vh;overflow-y:auto;
+  }
+  .lbox .close{
+    position:absolute;top:14px;left:14px;border:0;background:transparent;
+    color:var(--soft);font-size:20px;cursor:pointer;padding:4px;line-height:1;
+  }
+  .lbox .close:hover{color:var(--ink)}
+  .lhead{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:6px}
+  .lhead h2{font-size:19px}
+  .lhint{color:var(--soft);font-size:13px;line-height:1.55;text-align:center;margin-bottom:16px}
+  .lstage{margin-bottom:14px}
+  .lpreview{
+    width:100%;height:180px;border:1px dashed var(--line);border-radius:12px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    color:var(--soft);font-size:13px;background:var(--bg2);
+  }
+  #lensImg{width:100%;max-height:320px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--bg2)}
+  .lbtns{display:flex;gap:10px}
+  .lbtns button{flex:1;font-family:inherit;font-size:14px;border-radius:9px;padding:11px;cursor:pointer;border:0}
+  .lbtns .primary{background:linear-gradient(90deg,var(--c1),var(--c4));color:#fff}
+  .lbtns .primary:disabled{opacity:.5;cursor:default}
+  .lbtns .ghost{background:var(--bg2);color:var(--ink);border:1px solid var(--line)}
+  .lout{margin-top:16px;text-align:left}
+  .lcard{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+  .lcard h4{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);margin-bottom:8px;display:flex;align-items:center;gap:7px}
+  .lcard .ltext{font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+  .lcard .lbar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:4px}
+  .lcard .lbar i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c4))}
+  .lobj{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .lobj:last-child{border-bottom:0}
+  .lobj .lpct{color:var(--soft)}
+  .lact{display:inline-block;margin-top:8px;color:var(--c1);font-size:13px;cursor:pointer;text-decoration:none}
+  html[data-theme="dark"] .lact{color:#8ab4f8}
+  .lbusy{color:var(--soft);font-size:13.5px;text-align:center;padding:10px 0;display:flex;align-items:center;justify-content:center;gap:9px}
+  .lbusy .sp{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--c1);animation:spin .7s linear infinite}
+
+  footer{
+    position:fixed;bottom:0;left:0;right:0;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:7px 18px;font-size:12px;color:var(--soft);
+    background:var(--bg2);border-top:1px solid var(--line);flex-wrap:wrap;gap:6px;
+  }
+  footer .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <button class="iconbtn" id="menuBtn" title="Menu">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </button>
+  </div>
+
+  <div class="menu" id="menu">
+    <div class="mi" id="mProfile">
+      <span class="grow">Profile<span class="sub" id="profSub">Sign in for a personal touch</span></span>
+    </div>
+    <div class="msep"></div>
+    <div class="mi" id="mTheme">
+      <span class="grow">Theme<span class="sub" id="themeSub">Light</span></span>
+    </div>
+    <div class="mi" id="mHist">
+      <span class="grow">Search History<span class="sub">Save your recent searches</span></span>
+      <span class="sw on" id="histSw"></span>
+    </div>
+    <div class="mi" id="mClear">
+      <span class="grow">Clear History</span>
+    </div>
+    <div class="msep"></div>
+    <div class="mi" id="mAbout">
+      <span class="grow">About Color Blind</span>
+    </div>
+  </div>
+
+  <div class="wrap" id="wrap">
+    <div class="logo" aria-label="Color Blind">
+      <img src="icontr-192.png" alt="Color Blind" class="logoimg">
+      <div class="wordmark">
+        <span class="c1">C</span><span class="c2">o</span><span class="c3">l</span><span class="c1">o</span><span class="c2">r</span>
+        <span>&nbsp;</span>
+        <span class="c3">B</span><span class="c4">l</span><span class="c1">i</span><span class="c2">n</span><span class="c3">d</span>
+      </div>
+    </div>
+    <div class="tag">Search many sources — get the right answer</div>
+    <div class="welcome" id="welcome"></div>
+
+    <div class="searchwrap">
+      <form id="f">
+        <div class="box" id="box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
+          </svg>
+          <input id="q" type="text" placeholder="Search the web…" autocomplete="off" autofocus>
+          <button type="button" class="lensbtn" id="lensBtn" title="Blind Lens — search with a photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+              <path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+              <circle cx="12" cy="12" r="3.2"/>
+            </svg>
+          </button>
+          <button type="button" class="clr" id="clr" title="Clear">✕</button>
+        </div>
+      </form>
+      <div class="hist" id="hist"></div>
+    </div>
+
+    <div class="chips" id="chips">
+      <button type="button" class="chip" id="chipTranslate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h10"/><path d="M9 3v2"/><path d="M11 5c0 4-3 8-7 9"/>
+          <path d="M6 9c1 3 4 5 7 6"/><path d="M13 21l4-10 4 10"/><path d="M14.5 17h5"/>
+        </svg>
+        Translate
+      </button>
+      <button type="button" class="chip" id="chipVoice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="12" rx="3"/>
+          <path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/><path d="M8 22h8"/>
+        </svg>
+        Voice
+      </button>
+    </div>
+
+    <div class="voicebar" id="voiceBar">
+      <span class="vdot"></span>
+      <span class="vtxt" id="voiceTxt">Listening… speak now</span>
+      <button type="button" class="vstop" id="voiceStop">Stop</button>
+    </div>
+
+    <div class="trpanel" id="trPanel">
+      <div class="trlangs">
+        <select id="trFrom" aria-label="Source language"></select>
+        <button type="button" class="trswap" id="trSwap" title="Swap languages">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 4v13"/><path d="M4 7l3-3 3 3"/>
+            <path d="M17 20V7"/><path d="M20 17l-3 3-3-3"/>
+          </svg>
+        </button>
+        <select id="trTo" aria-label="Target language"></select>
+      </div>
+      <textarea class="trbox" id="trIn" placeholder="Type or paste text to translate…"></textarea>
+      <div class="trout empty" id="trOut">Translation will appear here…</div>
+      <div class="trfoot">
+        <button type="button" class="trgo" id="trGo">Translate</button>
+      </div>
+    </div>
+
+    <div class="article" id="article"></div>
+    <div class="related" id="related"></div>
+  </div>
+
+  <div class="modal" id="about">
+    <div class="mbox">
+      <button class="close" id="aboutClose">✕</button>
+      <img src="icontr-192.png" alt="">
+      <h2>Color Blind</h2>
+      <p>A clean, private search engine that digs through many trusted sources to bring you the most accurate answer for your query.</p>
+      <div class="feat">
+        <div class="frow"><div><b>Multi-source answers</b><br>Wikipedia &amp; DuckDuckGo combined into one clear answer.</div></div>
+        <div class="frow"><div><b>Every source, one tap</b><br>Google · Wikipedia · DuckDuckGo · Bing · Images · News.</div></div>
+        <div class="frow"><div><b>Search history</b><br>Your recent searches, saved on your device only.</div></div>
+        <div class="frow"><div><b>Light &amp; dark theme</b><br>Easy on the eyes, day or night.</div></div>
+        <div class="frow"><div><b>Private by design</b><br>No accounts, no tracking — your data never leaves your device.</div></div>
+      </div>
+      <div class="moreby">
+        <div class="mbtitle">More by Clio</div>
+        <div class="mbrow"><b>HUSH</b> — App Lock</div>
+      </div>
+      <div class="ver">Version 2.0 · Made by Clio</div>
+    </div>
+  </div>
+
+  <div class="modal" id="profile">
+    <div class="mbox">
+      <button class="close" id="profClose">✕</button>
+      <div class="pav" id="profAvatar"></div>
+      <h2 id="profTitle">Your Profile</h2>
+      <p id="profHint">Add your name and a photo. Everything stays on your device.</p>
+      <input id="profName" class="pinput" type="text" placeholder="Your name" autocomplete="off">
+      <label class="pfile">
+        <input id="profPhoto" type="file" accept="image/*">
+        <span>Choose a photo</span>
+      </label>
+      <div class="pbtns">
+        <button class="primary" id="profSave">Save</button>
+        <button class="ghost" id="profOut">Sign out</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div><span class="dot" style="background:var(--c1)"></span><span class="dot" style="background:var(--c2)"></span><span class="dot" style="background:var(--c3)"></span><span class="dot" style="background:var(--c4)"></span> Color Blind</div>
+    <div>Made by Clio</div>
+  </footer>
+
+  <!-- ===== Blind Lens ===== -->
+  <input type="file" id="lensInput" accept="image/*" hidden>
+  <div class="modal" id="lens">
+    <div class="lbox">
+      <button class="close" id="lensClose">✕</button>
+      <div class="lhead">
+        <h2>Blind Lens</h2>
+      </div>
+      <p class="lhint">Pick a photo and Color Blind will read it — text, QR codes and objects. Everything happens on your device.</p>
+
+      <div class="lstage">
+        <div class="lpreview" id="lensPreview">
+          <span>No photo yet</span>
+        </div>
+        <img id="lensImg" alt="" hidden>
+      </div>
+
+      <div class="lbtns">
+        <button class="primary" id="lensPick">Choose a photo</button>
+        <button class="ghost" id="lensRun" disabled>Analyze</button>
+      </div>
+
+      <div class="lout" id="lensOut"></div>
+    </div>
+  </div>
+
+<script>
+  /* ================= Theme ================= */
+  const themeSub = document.getElementById('themeSub');
+  function setTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    themeSub.textContent = (t === 'dark') ? 'Dark' : 'Light';
+    try{ localStorage.setItem('cb-theme', t); }catch(e){}
+  }
+  let saved = 'light';
+  try{ saved = localStorage.getItem('cb-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'); }catch(e){}
+  setTheme(saved);
+  function toggleTheme(){ setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+
+  /* ================= 3-dot menu ================= */
+  const menuBtn = document.getElementById('menuBtn');
+  const menu = document.getElementById('menu');
+  menuBtn.addEventListener('click', e=>{ e.stopPropagation(); menu.classList.toggle('on'); });
+  document.addEventListener('click', e=>{ if(!menu.contains(e.target) && e.target!==menuBtn) menu.classList.remove('on'); });
+
+  document.getElementById('mTheme').addEventListener('click', toggleTheme);
+  document.getElementById('mAbout').addEventListener('click', ()=>{ document.getElementById('about').classList.add('on'); menu.classList.remove('on'); });
+  document.getElementById('aboutClose').addEventListener('click', ()=> document.getElementById('about').classList.remove('on'));
+  document.getElementById('about').addEventListener('click', e=>{ if(e.target.id==='about') e.target.classList.remove('on'); });
+
+  /* ================= Profile (local only) ================= */
+  const PK = 'cb-profile';   // {name, photo}
+  const profEl = document.getElementById('profile');
+  const profName = document.getElementById('profName');
+  const profPhoto = document.getElementById('profPhoto');
+  const profAvatar = document.getElementById('profAvatar');
+  const profSub = document.getElementById('profSub');
+  const profTitle = document.getElementById('profTitle');
+  const profHint = document.getElementById('profHint');
+  const welcomeEl = document.getElementById('welcome');
+  let profPhotoData = '';
+
+  function loadProf(){ try{ return JSON.parse(localStorage.getItem(PK) || 'null'); }catch(e){ return null; } }
+  function saveProf(p){ try{ localStorage.setItem(PK, JSON.stringify(p)); }catch(e){} }
+
+  function renderProfile(){
+    const p = loadProf();
+    const mb = document.getElementById('menuBtn');
+    if(p && p.name){
+      profSub.textContent = 'Signed in as ' + p.name;
+      profTitle.textContent = 'Your Profile';
+      profHint.textContent = 'Update your name or photo anytime — it stays on your device.';
+      profName.value = p.name;
+      if(p.photo){
+        profAvatar.style.backgroundImage = `url('${p.photo}')`;
+        profAvatar.textContent = '';
+        // show profile photo in place of the 3-dot button
+        mb.style.backgroundImage = `url('${p.photo}')`;
+        mb.classList.add('hasav');
+      }else{
+        profAvatar.style.backgroundImage = '';
+        profAvatar.textContent = p.name.trim().charAt(0).toUpperCase();
+        mb.style.backgroundImage = '';
+        mb.classList.remove('hasav');
+      }
+      welcomeEl.innerHTML = `Welcome back, <b>${p.name.replace(/</g,'&lt;')}</b>`;
+      welcomeEl.classList.add('on');
+    }else{
+      profSub.textContent = 'Sign in for a personal touch';
+      profTitle.textContent = 'Your Profile';
+      profHint.textContent = 'Add your name and a photo. Everything stays on your device.';
+      profName.value = '';
+      profAvatar.style.backgroundImage = '';
+      profAvatar.textContent = '';
+      mb.style.backgroundImage = '';
+      mb.classList.remove('hasav');
+      welcomeEl.classList.remove('on');
+      welcomeEl.innerHTML = '';
+    }
+  }
+  renderProfile();
+
+  document.getElementById('mProfile').addEventListener('click', ()=>{
+    profPhotoData = (loadProf() || {}).photo || '';
+    profEl.classList.add('on'); menu.classList.remove('on');
+  });
+  document.getElementById('profClose').addEventListener('click', ()=> profEl.classList.remove('on'));
+  profEl.addEventListener('click', e=>{ if(e.target.id==='profile') e.target.classList.remove('on'); });
+
+  profPhoto.addEventListener('change', ()=>{
+    const f = profPhoto.files && profPhoto.files[0];
+    if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      profPhotoData = rd.result;
+      profAvatar.style.backgroundImage = `url('${profPhotoData}')`;
+      profAvatar.textContent = '';
+    };
+    rd.readAsDataURL(f);
+  });
+
+  document.getElementById('profSave').addEventListener('click', ()=>{
+    const name = profName.value.trim();
+    if(!name){ profName.focus(); return; }
+    saveProf({name, photo: profPhotoData});
+    renderProfile();
+    profEl.classList.remove('on');
+  });
+  document.getElementById('profOut').addEventListener('click', ()=>{
+    try{ localStorage.removeItem(PK); }catch(e){}
+    profPhotoData = '';
+    renderProfile();
+    profEl.classList.remove('on');
+  });
+
+  /* ================= Search History (local only) ================= */
+  const HK = 'cb-history';      // history list
+  const HT = 'cb-hist-on';      // on/off flag
+  const MAX = 15;
+  let histOn = true;
+  try{ histOn = localStorage.getItem(HT) !== 'off'; }catch(e){}
+  const histSw = document.getElementById('histSw');
+  histSw.classList.toggle('on', histOn);
+
+  function loadHist(){ try{ return JSON.parse(localStorage.getItem(HK) || '[]'); }catch(e){ return []; } }
+  function saveHist(a){ try{ localStorage.setItem(HK, JSON.stringify(a)); }catch(e){} }
+  function addHist(term){
+    if(!histOn) return;
+    let a = loadHist().filter(x => x.toLowerCase() !== term.toLowerCase());
+    a.unshift(term);
+    if(a.length > MAX) a = a.slice(0, MAX);
+    saveHist(a);
+  }
+  function removeHist(term){
+    saveHist(loadHist().filter(x => x !== term));
+    renderHist();
+  }
+  document.getElementById('mHist').addEventListener('click', ()=>{
+    histOn = !histOn;
+    histSw.classList.toggle('on', histOn);
+    try{ localStorage.setItem(HT, histOn ? 'on' : 'off'); }catch(e){}
+    if(!histOn) saveHist([]);
+    renderHist();
+  });
+  document.getElementById('mClear').addEventListener('click', ()=>{ saveHist([]); renderHist(); menu.classList.remove('on'); });
+
+  const histEl = document.getElementById('hist');
+  const q = document.getElementById('q');
+  const box = document.getElementById('box');
+  const clr = document.getElementById('clr');
+
+  function renderHist(){
+    const a = loadHist();
+    if(!histOn){
+      histEl.innerHTML = '<div class="hempty">Search history is turned off.</div>';
+      return;
+    }
+    if(!a.length){
+      histEl.innerHTML = '<div class="hempty">No recent searches yet.</div>';
+      return;
+    }
+    histEl.innerHTML = `<div class="hhead"><span>Recent searches</span><button id="hclear">Clear all</button></div>` +
+      a.map(t=>`<div class="hrow" data-t="${encodeURIComponent(t)}">
+        <span class="htxt">${t.replace(/</g,'&lt;')}</span>
+        <button class="hdel" title="Remove">✕</button>
+      </div>`).join('');
+    const hc = document.getElementById('hclear');
+    if(hc) hc.addEventListener('click', e=>{ e.stopPropagation(); saveHist([]); renderHist(); });
+    histEl.querySelectorAll('.hrow').forEach(row=>{
+      row.addEventListener('click', e=>{
+        if(e.target.classList.contains('hdel')) return;
+        const t = decodeURIComponent(row.dataset.t);
+        q.value = t; closeHist(); doSearch(t);
+      });
+      row.querySelector('.hdel').addEventListener('click', e=>{
+        e.stopPropagation();
+        removeHist(decodeURIComponent(row.dataset.t));
+      });
+    });
+  }
+  function openHist(){ renderHist(); histEl.classList.add('on'); }
+  function closeHist(){ histEl.classList.remove('on'); }
+
+  q.addEventListener('focus', openHist);
+  q.addEventListener('input', ()=>{ box.classList.toggle('hastext', !!q.value); if(document.activeElement===q) openHist(); });
+  q.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeHist(); q.blur(); } });
+  clr.addEventListener('click', ()=>{ q.value=''; box.classList.remove('hastext'); q.focus(); });
+  document.addEventListener('click', e=>{ if(!document.querySelector('.searchwrap').contains(e.target)) closeHist(); });
+
+  /* ================= Search engine (multi-source) ================= */
+  const f = document.getElementById('f');
+  const wrap = document.getElementById('wrap');
+  const articleEl = document.getElementById('article');
+  const relatedEl = document.getElementById('related');
+
+  const WAPI = 'https://en.wikipedia.org/w/api.php';
+  const strip = s => (s||'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&nbsp;/g,' ').trim();
+  const wikiUrl = t => 'https://en.wikipedia.org/wiki/' + encodeURIComponent(t.replace(/ /g,'_'));
+
+  async function wapi(params){
+    const url = WAPI + '?' + new URLSearchParams(Object.assign({format:'json', origin:'*'}, params)).toString();
+    const r = await fetch(url);
+    return r.json();
+  }
+
+  // 1) Wikipedia: exact title first, then full-text search.
+  async function wikiAnswer(term){
+    try{
+      const direct = await wapi({action:'query', prop:'extracts|pageimages|description', exchars:'1400', explaintext:'1', exintro:'1', piprop:'thumbnail', pithumbsize:'200', redirects:'1', titles:term});
+      let p = Object.values((direct.query||{}).pages||{})[0];
+      if(p && p.pageid && p.extract && p.extract.length > 40) return p;
+      const s = await wapi({action:'query', list:'search', srsearch:term, srlimit:'1'});
+      const hit = ((s.query||{}).search||[])[0];
+      if(!hit) return null;
+      const d = await wapi({action:'query', prop:'extracts|pageimages|description', exchars:'1400', explaintext:'1', exintro:'1', piprop:'thumbnail', pithumbsize:'200', redirects:'1', titles:hit.title});
+      p = Object.values((d.query||{}).pages||{})[0];
+      return (p && p.pageid && p.extract) ? p : null;
+    }catch(e){ return null; }
+  }
+
+  // 2) DuckDuckGo Instant Answer (no key, CORS-enabled)
+  async function ddgAnswer(term){
+    try{
+      const url = 'https://api.duckduckgo.com/?q=' + encodeURIComponent(term) + '&format=json&no_html=1&skip_disambig=1';
+      const r = await fetch(url);
+      const d = await r.json();
+      let text = d.AbstractText || d.Answer || '';
+      if(!text && d.RelatedTopics && d.RelatedTopics.length){
+        const t0 = d.RelatedTopics.find(x=>x.Text);
+        if(t0) text = t0.Text;
+      }
+      return { text: strip(text), source: d.AbstractSource || '', url: d.AbstractURL || '' };
+    }catch(e){ return { text:'', source:'', url:'' }; }
+  }
+
+  function sourceLinks(term){
+    const e = encodeURIComponent(term);
+    return [
+      {name:'Wikipedia', color:'#000000', url:`https://en.wikipedia.org/w/index.php?search=${e}`},
+      {name:'Google',    color:'#4285F4', url:`https://www.google.com/search?q=${e}`},
+      {name:'DuckDuckGo',color:'#DE5833', url:`https://duckduckgo.com/?q=${e}`},
+      {name:'Bing',      color:'#008373', url:`https://www.bing.com/search?q=${e}`},
+      {name:'Images',    color:'#FBBC05', url:`https://www.google.com/search?tbm=isch&q=${e}`},
+      {name:'News',      color:'#EA4335', url:`https://www.google.com/search?tbm=nws&q=${e}`}
+    ];
+  }
+
+  /* ================= Smart Answer (instant, no API) ================= */
+  const SA_NUM = '(\\d+(?:\\.\\d+)?)';
+
+  // 1) Pure calculator: "12*8", "200/5", "2^10", "15% of 80"
+  function saCalc(t){
+    let s = t.trim().toLowerCase()
+      .replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**')
+      .replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-')
+      .replace(/\btimes\b/g,'*').replace(/\bdivided by\b/g,'/');
+    // "15% of 80"
+    let m = s.match(new RegExp(SA_NUM+'\\s*%\\s*of\\s*'+SA_NUM));
+    if(m) return { value: (parseFloat(m[1])/100*parseFloat(m[2])), expr: t.trim() };
+    // bare "15%"
+    m = s.match(new RegExp('^'+SA_NUM+'\\s*%$'));
+    if(m) return { value: parseFloat(m[1])/100, expr: t.trim() };
+    // safe math expression only
+    if(!/^[-+*/().\d\s*]+$/.test(s)) return null;
+    if(!/[-+*/]|\*\*/.test(s)) return null;
+    try{
+      const v = Function('"use strict";return ('+s+')')();
+      if(typeof v === 'number' && isFinite(v)) return { value: v, expr: t.trim() };
+    }catch(e){}
+    return null;
+  }
+
+  // 2) Unit / currency conversion: "10 km to miles", "5 usd in bdt"
+  const SA_UNITS = {
+    km:{base:'m',f:1000,u:'km'}, m:{base:'m',f:1,u:'m'}, cm:{base:'m',f:0.01,u:'cm'},
+    mm:{base:'m',f:0.001,u:'mm'}, mile:{base:'m',f:1609.344,u:'miles'}, miles:{base:'m',f:1609.344,u:'miles'},
+    ft:{base:'m',f:0.3048,u:'ft'}, feet:{base:'m',f:0.3048,u:'ft'}, inch:{base:'m',f:0.0254,u:'in'},
+    inches:{base:'m',f:0.0254,u:'in'}, yard:{base:'m',f:0.9144,u:'yd'}, yards:{base:'m',f:0.9144,u:'yd'},
+    kg:{base:'g',f:1000,u:'kg'}, g:{base:'g',f:1,u:'g'}, gram:{base:'g',f:1,u:'g'}, grams:{base:'g',f:1,u:'g'},
+    lb:{base:'g',f:453.592,u:'lb'}, lbs:{base:'g',f:453.592,u:'lb'}, pound:{base:'g',f:453.592,u:'lb'}, pounds:{base:'g',f:453.592,u:'lb'},
+    oz:{base:'g',f:28.3495,u:'oz'}, tonne:{base:'g',f:1e6,u:'t'}, ton:{base:'g',f:1e6,u:'t'},
+    l:{base:'l',f:1,u:'L'}, litre:{base:'l',f:1,u:'L'}, liter:{base:'l',f:1,u:'L'}, liters:{base:'l',f:1,u:'L'}, litres:{base:'l',f:1,u:'L'},
+    ml:{base:'l',f:0.001,u:'mL'}, gallon:{base:'l',f:3.78541,u:'gal'}, gallons:{base:'l',f:3.78541,u:'gal'},
+    c:{base:'c',f:1,u:'°C'}, celsius:{base:'c',f:1,u:'°C'}, f:{base:'f',f:1,u:'°F'}, fahrenheit:{base:'f',f:1,u:'°F'},
+    hour:{base:'s',f:3600,u:'h'}, hours:{base:'s',f:3600,u:'h'}, hr:{base:'s',f:3600,u:'h'},
+    minute:{base:'s',f:60,u:'min'}, minutes:{base:'s',f:60,u:'min'}, min:{base:'s',f:60,u:'min'},
+    second:{base:'s',f:1,u:'s'}, seconds:{base:'s',f:1,u:'s'}, day:{base:'s',f:86400,u:'d'}, days:{base:'s',f:86400,u:'d'}
+  };
+  function saConvert(t){
+    const m = t.trim().toLowerCase().match(new RegExp('^'+SA_NUM+'\\s*([a-z°]+)\\s*(?:to|in|into|=)\\s*([a-z°]+)$'));
+    if(!m) return null;
+    const val = parseFloat(m[1]), from = m[2], to = m[3];
+    // temperature
+    const tempC = v => v, tempF = v => v;
+    if((from==='c'||from==='celsius'||from==='°c') && (to==='f'||to==='fahrenheit'||to==='°f'))
+      return { value: val*9/5+32, from:val+'°C', to:'°F', kind:'temp' };
+    if((from==='f'||from==='fahrenheit'||from==='°f') && (to==='c'||to==='celsius'||to==='°c'))
+      return { value: (val-32)*5/9, from:val+'°F', to:'°C', kind:'temp' };
+    const A = SA_UNITS[from], B = SA_UNITS[to];
+    if(A && B && A.base === B.base && A.base !== 'c' && A.base !== 'f'){
+      const out = val * A.f / B.f;
+      return { value: out, from: val+' '+A.u, to: B.u, kind:'unit' };
+    }
+    return null;
+  }
+
+  // 3) Date & time: "time in dhaka", "date", "time"
+  function saTime(t){
+    const s = t.trim().toLowerCase();
+    if(s === 'date' || s === 'today' || s === 'what is the date' || s === 'আজকের তারিখ'){
+      const d = new Date();
+      return { kind:'date', label:'Today',
+        main: d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}) };
+    }
+    let m = s.match(/^(?:time|what time is it|current time)(?:\s+in\s+(.+))?$/);
+    if(m){
+      const place = m[1];
+      const now = new Date();
+      if(!place) return { kind:'time', label:'Local time', main: now.toLocaleTimeString() };
+      return { kind:'time', label:'Time in '+place.replace(/\b\w/g,c=>c.toUpperCase()),
+               main: now.toLocaleTimeString(), note:'Your device time (timezone-based answer coming soon)' };
+    }
+    return null;
+  }
+
+  function saAnswer(t){
+    try{
+      const c = saCalc(t);
+      if(c) return { kind:'calc', label:'Calculator', main: fmtNum(c.value), note:c.expr };
+      const cv = saConvert(t);
+      if(cv){
+        if(cv.kind==='temp')
+          return { kind:'unit', label:'Temperature', main: fmtNum(cv.value)+' '+cv.to, note:cv.from+' =' };
+        return { kind:'unit', label:'Conversion', main: fmtNum(cv.value)+' '+cv.to, note:cv.from+' =' };
+      }
+      const tm = saTime(t);
+      if(tm) return tm;
+    }catch(e){}
+    return null;
+  }
+
+  function fmtNum(n){
+    if(!isFinite(n)) return '—';
+    const r = Math.round(n*1e6)/1e6;
+    return r.toLocaleString(undefined,{maximumFractionDigits:6});
+  }
+
+  function renderSA(sa){
+    if(!sa) return '';
+    let inner = '';
+    if(sa.kind==='calc' || sa.kind==='unit'){
+      inner = `<div class="saval">${sa.main}</div>` +
+              (sa.note ? `<div class="sanote">${sa.note}</div>` : '');
+    }else if(sa.kind==='date' || sa.kind==='time'){
+      inner = `<div class="saval">${sa.main}</div>` +
+              (sa.note ? `<div class="sanote">${sa.note}</div>` : '');
+    }
+    return `<div class="sabox">
+      <div class="sakind"><span class="sadot"></span>${sa.label||'Smart answer'}</div>
+      ${inner}
+    </div>`;
+  }
+
+  /* ================= Translate (Google-style chip) ================= */
+  const TR_LANGS = [
+    ['auto','Auto Detect'],['bn','Bengali'],['en','English'],['ar','Arabic'],['hi','Hindi'],
+    ['ur','Urdu'],['fa','Persian'],['fr','French'],['es','Spanish'],['de','German'],
+    ['it','Italian'],['pt','Portuguese'],['ru','Russian'],['zh','Chinese'],['ja','Japanese'],
+    ['ko','Korean'],['tr','Turkish'],['id','Indonesian'],['ms','Malay'],['ne','Nepali'],
+    ['si','Sinhala'],['th','Thai'],['vi','Vietnamese'],['nl','Dutch'],['pl','Polish'],
+    ['uk','Ukrainian'],['ta','Tamil'],['te','Telugu'],['ml','Malayalam'],['gu','Gujarati'],
+    ['pa','Punjabi'],['mr','Marathi'],['sw','Swahili'],['ha','Hausa'],['he','Hebrew'],
+    ['el','Greek'],['sv','Swedish'],['ro','Romanian'],['cs','Czech'],['da','Danish'],
+    ['fi','Finnish'],['no','Norwegian'],['hu','Hungarian'],['bg','Bulgarian'],['fil','Filipino']
+  ];
+  const trPanel = document.getElementById('trPanel');
+  const trFrom  = document.getElementById('trFrom');
+  const trTo    = document.getElementById('trTo');
+  const trIn    = document.getElementById('trIn');
+  const trOut   = document.getElementById('trOut');
+  const trGo    = document.getElementById('trGo');
+  const trSwap  = document.getElementById('trSwap');
+  const chipTranslate = document.getElementById('chipTranslate');
+
+  function fillLangs(){
+    const opts = TR_LANGS.map(([code,name])=>`<option value="${code}">${name}</option>`).join('');
+    trFrom.innerHTML = opts;
+    trTo.innerHTML   = opts;
+    trFrom.value = 'auto';
+    trTo.value   = 'bn';
+  }
+  fillLangs();
+
+  function trOpen(){
+    const on = trPanel.classList.toggle('on');
+    if(on){
+      articleEl.classList.remove('on');
+      relatedEl.classList.remove('on');
+      wrap.classList.add('shrunk');
+      closeHist();
+      if(typeof stopVoice === 'function') stopVoice();
+      setTimeout(()=>trIn.focus(), 60);
+    }
+  }
+  chipTranslate.addEventListener('click', trOpen);
+
+  trSwap.addEventListener('click', ()=>{
+    const a = trFrom.value, b = trTo.value;
+    if(a === 'auto'){ trFrom.value = b; trTo.value = 'bn'; return; }
+    trFrom.value = b; trTo.value = a;
+    if(trOut.textContent && !trOut.classList.contains('empty')){
+      trIn.value = trOut.textContent;
+      trOut.textContent = '';
+      trOut.classList.add('empty');
+      trOut.textContent = 'Translation will appear here…';
+    }
+  });
+
+  // Free, key-less translation: MyMemory first, LibreTranslate as fallback.
+  async function translateText(text, from, to){
+    if(from === 'auto') from = 'Autodetect';
+    const mm = 'https://api.mymemory.translated.net/get?q=' +
+      encodeURIComponent(text) + '&langpair=' + encodeURIComponent(from + '|' + to);
+    try{
+      const r = await fetch(mm);
+      const d = await r.json();
+      const t = d && d.responseData && d.responseData.translatedText;
+      if(t && d.responseStatus === 200) return t;
+    }catch(e){}
+    // fallback: LibreTranslate public instance
+    try{
+      const r = await fetch('https://libretranslate.com/translate', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({q:text, source: (from==='Autodetect'?'auto':from), target:to, format:'text'})
+      });
+      const d = await r.json();
+      if(d && d.translatedText) return d.translatedText;
+    }catch(e){}
+    return null;
+  }
+
+  async function doTranslate(){
+    const text = trIn.value.trim();
+    if(!text){ trIn.focus(); return; }
+    trGo.disabled = true;
+    const old = trGo.textContent;
+    trGo.textContent = 'Translating…';
+    trOut.classList.remove('empty');
+    trOut.textContent = '…';
+    const res = await translateText(text, trFrom.value, trTo.value);
+    trGo.disabled = false;
+    trGo.textContent = old;
+    if(res){
+      trOut.textContent = res;
+    }else{
+      trOut.classList.add('empty');
+      trOut.textContent = 'Could not translate right now. Check your internet and try again.';
+    }
+  }
+  trGo.addEventListener('click', doTranslate);
+
+  /* ================= Voice search (Web Speech API) ================= */
+  const chipVoice = document.getElementById('chipVoice');
+  const voiceBar  = document.getElementById('voiceBar');
+  const voiceTxt  = document.getElementById('voiceTxt');
+  const voiceStop = document.getElementById('voiceStop');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recog = null, listening = false;
+
+  function voiceSupported(){ return !!SR; }
+
+  function stopVoice(){
+    listening = false;
+    chipVoice.classList.remove('listening');
+    voiceBar.classList.remove('on');
+    if(recog){ try{ recog.stop(); }catch(e){} }
+  }
+
+  function startVoice(){
+    if(window.AndroidVoice){
+      AndroidVoice.start(/[\u0980-\u09FF]/.test(q.value) ? 'bn-BD' : 'en-US');
+      return;
+    }
+    if(!voiceSupported()){
+      voiceBar.classList.add('on');
+      voiceTxt.textContent = 'Voice search is not supported on this browser.';
+      setTimeout(()=>voiceBar.classList.remove('on'), 3200);
+      return;
+    }
+    if(listening){ stopVoice(); return; }
+
+    recog = new SR();
+    recog.lang = (q.value && /[\u0980-\u09FF]/.test(q.value)) ? 'bn-BD' : 'en-US';
+    recog.interimResults = true;
+    recog.continuous = false;
+    recog.maxAlternatives = 1;
+
+    listening = true;
+    chipVoice.classList.add('listening');
+    voiceBar.classList.add('on');
+    voiceTxt.innerHTML = 'Listening… <span class="vheard">speak now</span>';
+
+    recog.onresult = e => {
+      let txt = '';
+      for(let i=0;i<e.results.length;i++) txt += e.results[i][0].transcript;
+      voiceTxt.innerHTML = 'Heard: <span class="vheard">' + txt + '</span>';
+      q.value = txt;
+      if(e.results[e.results.length-1].isFinal){
+        const term = txt.trim();
+        stopVoice();
+        if(term) doSearch(term);
+      }
+    };
+    recog.onerror = e => {
+      const msg = (e.error === 'not-allowed') ? 'Microphone permission was blocked.'
+                : (e.error === 'no-speech') ? 'No speech detected. Try again.'
+                : 'Voice error: ' + e.error;
+      voiceTxt.textContent = msg;
+      setTimeout(stopVoice, 2600);
+    };
+    recog.onend = () => { if(listening) stopVoice(); };
+
+    try{ recog.start(); }
+    catch(e){ stopVoice(); }
+  }
+
+  chipVoice.addEventListener('click', startVoice);
+  voiceStop.addEventListener('click', stopVoice);
+
+  const escH = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  let extraRun = 0;
+  async function addExtras(term){
+    const run = ++extraRun;
+    let box = document.getElementById('extraBox');
+    if(!box){ box = document.createElement('div'); box.id = 'extraBox'; relatedEl.after(box); }
+    box.innerHTML = '<div class="related on"><h3>Images</h3><div id="xImg">Loading…</div><h3>News</h3><div id="xNews">Loading…</div></div>';
+    const set = (id, html) => { if(run === extraRun) box.querySelector('#'+id).innerHTML = html; };
+    const e = encodeURIComponent(term);
+    fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=300&gsrsearch=' + encodeURIComponent('filetype:bitmap ' + term))
+      .then(r => r.json()).then(d => {
+        const list = Object.values((d.query||{}).pages||{}).map(x => (x.imageinfo||[])[0]).filter(Boolean);
+        set('xImg', list.length ? '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' + list.map(i =>
+          `<a href="${escH(i.descriptionurl)}" target="_blank" rel="noopener"><img src="${escH(i.thumburl)}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px"></a>`).join('') + '</div>' : 'No images found.');
+      }).catch(() => set('xImg', 'Could not load images.'));
+    fetch('https://api.gdeltproject.org/api/v2/doc/doc?mode=artlist&format=json&maxrecords=5&sort=datedesc&query=' + e)
+      .then(r => r.json()).then(d => {
+        const list = (d.articles||[]).filter(a => /^https?:/i.test(a.url));
+        set('xNews', list.length ? list.map(a => `<div class="rcard"><a href="${escH(a.url)}" target="_blank" rel="noopener">${escH(a.title)}</a><div class="rurl">${escH(a.domain)}</div></div>`).join('') : 'No news found.');
+      }).catch(() => set('xNews', `Could not load news. <a href="https://news.google.com/search?q=${e}" target="_blank" rel="noopener">Open Google News</a>`));
+  }
+
+  async function doSearch(term){
+    if(!term) return;
+    addExtras(term);
+    closeHist();
+    addHist(term);
+    trPanel.classList.remove('on');
+    if(typeof stopVoice === 'function') stopVoice();
+    wrap.classList.add('shrunk');
+    articleEl.classList.add('on');
+    articleEl.innerHTML = '<div class="msg"><div class="spinner"></div>Digging through many sources…</div>';
+    relatedEl.classList.remove('on');
+    relatedEl.innerHTML = '';
+
+    // instant Smart Answer (calculator / conversion / date-time)
+    const sa = saAnswer(term);
+    const saHTML = renderSA(sa);
+
+    // fetch Wikipedia + DuckDuckGo together
+    const [wiki, ddg] = await Promise.all([ wikiAnswer(term), ddgAnswer(term) ]);
+
+    if(!wiki && !ddg.text){
+      articleEl.innerHTML = saHTML + `<div class="msg">No clear answer found for “${term}”.<br>Try a different spelling or a broader term.</div>`;
+      renderSources(term, null);
+      return;
+    }
+
+    const title = wiki ? wiki.title : term;
+    const desc  = wiki && wiki.description ? wiki.description : (ddg.source ? 'From ' + ddg.source : '');
+    const thumb = wiki && wiki.thumbnail ? wiki.thumbnail.source : '';
+    const paras = wiki ? (wiki.extract||'').split(/\n+/).filter(x=>x.trim().length) : [];
+
+    let body = '';
+    if(paras.length){
+      body += paras.map((t,i)=>`<p class="${i===0?'lead':''}">${t}</p>`).join('');
+    }
+    if(ddg.text && (!paras.length || ddg.text.length > 40)){
+      body += `<p><strong>Quick answer:</strong> ${ddg.text}${ddg.source?` <span style="color:var(--soft)">— ${ddg.source}</span>`:''}</p>`;
+    }
+
+    articleEl.innerHTML = `
+      ${saHTML}
+      <div class="ahead">
+        ${thumb ? `<img class="athumb" src="${thumb}" alt="">` : ''}
+        <div>
+          <div class="atitle">${title}</div>
+          ${desc ? `<div class="adesc">${desc}</div>` : ''}
+          <div class="afoot">
+            ${wiki ? `<span class="srcbadge">Wikipedia</span>` : ''}
+            ${ddg.text ? `<span class="srcbadge">DuckDuckGo</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="abody">${body}</div>
+      ${wiki ? `<div class="afoot"><a href="${wikiUrl(title)}" target="_blank" rel="noopener">Read the full article on Wikipedia →</a></div>` : ''}
+      <div class="sources" id="srcBox"></div>
+    `;
+    renderSources(term, title);
+
+    // related Wikipedia results
+    try{
+      const rel = await wapi({action:'query', list:'search', srsearch:term, srlimit:'6'});
+      const hits = ((rel.query||{}).search||[]).filter(h => h.title !== title);
+      if(hits.length){
+        relatedEl.innerHTML = '<h3>More results</h3>' + hits.map(h=>`
+          <div class="rcard">
+            <a href="${wikiUrl(h.title)}" target="_blank" rel="noopener">${h.title}</a>
+            <div class="rurl">en.wikipedia.org › wiki › ${h.title.replace(/ /g,'_')}</div>
+            <div class="rsnip">${strip(h.snippet)}…</div>
+          </div>`).join('');
+        relatedEl.classList.add('on');
+      }
+    }catch(e){}
+  }
+
+  function renderSources(term, title){
+    const box = document.getElementById('srcBox');
+    if(!box) return;
+    box.innerHTML = `<h4>Search this on other sources</h4><div class="srclist">` +
+      sourceLinks(term).map(s=>`<a class="srclink" href="${s.url}" target="_blank" rel="noopener"><span class="dot" style="background:${s.color}"></span>${s.name}</a>`).join('') +
+      `</div>`;
+  }
+
+  f.addEventListener('submit', e=>{
+    e.preventDefault();
+    const term = q.value.trim();
+    if(term) doSearch(term);
+  });
+
+  /* ================= Blind Lens (on-device, no API/key) ================= */
+  const lensModal   = document.getElementById('lens');
+  const lensBtn     = document.getElementById('lensBtn');
+  const lensClose   = document.getElementById('lensClose');
+  const lensInput   = document.getElementById('lensInput');
+  const lensPick    = document.getElementById('lensPick');
+  const lensRun     = document.getElementById('lensRun');
+  const lensImg     = document.getElementById('lensImg');
+  const lensPreview = document.getElementById('lensPreview');
+  const lensOut     = document.getElementById('lensOut');
+  let lensDataUrl = '';
+
+  function lensOpen(){ lensModal.classList.add('on'); }
+  function lensCloseFn(){ lensModal.classList.remove('on'); }
+  lensBtn.addEventListener('click', lensOpen);
+  lensClose.addEventListener('click', lensCloseFn);
+  lensModal.addEventListener('click', e=>{ if(e.target.id==='lens') lensCloseFn(); });
+
+  lensPick.addEventListener('click', ()=> lensInput.click());
+  lensInput.addEventListener('change', ()=>{
+    const f = lensInput.files && lensInput.files[0];
+    if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      lensDataUrl = rd.result;
+      lensImg.src = lensDataUrl;
+      lensImg.hidden = false;
+      lensPreview.style.display = 'none';
+      lensRun.disabled = false;
+      lensOut.innerHTML = '';
+    };
+    rd.readAsDataURL(f);
+  });
+
+  function lensBusy(msg){
+    lensOut.innerHTML = `<div class="lbusy"><span class="sp"></span>${msg}</div>`;
+  }
+
+  // ---- 1) QR / barcode via jsQR ----
+  function scanQR(img){
+    return new Promise(resolve=>{
+      try{
+        const cv = document.createElement('canvas');
+        const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d');
+        cx.drawImage(img, 0, 0, w, h);
+        const d = cx.getImageData(0, 0, w, h);
+        const code = (typeof jsQR !== 'undefined') ? jsQR(d.data, w, h) : null;
+        resolve(code && code.data ? code.data : '');
+      }catch(e){ resolve(''); }
+    });
+  }
+
+  // ---- Colors (Bangla names) ----
+  function colorName(r,g,b){
+    const max = Math.max(r,g,b)/255, min = Math.min(r,g,b)/255, l = (max+min)/2, d = max-min;
+    if(l < 0.15) return 'কালো';
+    if(l > 0.88) return 'সাদা';
+    if(d < 0.12) return 'ধূসর';
+    const R=r/255, G=g/255, B=b/255;
+    let h = max===R ? ((G-B)/d+6)%6 : max===G ? (B-R)/d+2 : (R-G)/d+4;
+    h *= 60;
+    if(h < 15 || h >= 345) return l > 0.7 ? 'গোলাপি' : 'লাল';
+    if(h < 45) return l < 0.4 ? 'বাদামি' : 'কমলা';
+    if(h < 70) return l < 0.35 ? 'জলপাই' : 'হলুদ';
+    if(h < 165) return 'সবুজ';
+    if(h < 200) return 'আকাশি';
+    if(h < 255) return 'নীল';
+    if(h < 310) return 'বেগুনি';
+    return 'গোলাপি';
+  }
+  function findColors(img){
+    try{
+      const cv = document.createElement('canvas'); cv.width = cv.height = 80;
+      const cx = cv.getContext('2d'); cx.drawImage(img,0,0,80,80);
+      const d = cx.getImageData(0,0,80,80).data, m = {};
+      let n = 0;
+      for(let i=0;i<d.length;i+=4){
+        if(d[i+3] < 128) continue;
+        const k = colorName(d[i],d[i+1],d[i+2]);
+        const v = m[k] || (m[k] = [0,0,0,0]);
+        v[0]++; v[1]+=d[i]; v[2]+=d[i+1]; v[3]+=d[i+2]; n++;
+      }
+      return Object.entries(m).sort((a,b)=>b[1][0]-a[1][0]).slice(0,4)
+        .map(([name,v]) => ({name, pct:Math.round(v[0]*100/n), rgb:[1,2,3].map(j=>Math.round(v[j]/v[0])).join(',')}))
+        .filter(c => c.pct >= 5);
+    }catch(e){ return []; }
+  }
+
+  // ---- 2) OCR via Tesseract.js ----
+  async function readText(dataUrl){
+    if(typeof Tesseract === 'undefined') return '';
+    try{
+      const { data } = await Tesseract.recognize(dataUrl, 'ben+eng', {
+        workerPath: 'libs/tesseract-worker.min.js',
+        corePath: 'libs/tesseract-core.wasm.js',
+        langPath: 'https://tessdata.projectnaptha.com/4.0.0'
+      });
+      return (data && data.text) ? data.text.trim() : '';
+    }catch(e){ return ''; }
+  }
+
+  // ---- 3) Object recognition via TensorFlow.js + MobileNet ----
+  let _mnModel = null;
+  async function classify(img){
+    if(typeof mobilenet === 'undefined' || typeof tf === 'undefined') return [];
+    try{
+      if(!_mnModel) _mnModel = await mobilenet.load({version:2, alpha:1.0});
+      const preds = await _mnModel.classify(img, 5);
+      return preds || [];
+    }catch(e){ return []; }
+  }
+
+  lensRun.addEventListener('click', async ()=>{
+    if(!lensDataUrl) return;
+    lensRun.disabled = true;
+    lensOut.innerHTML = '';
+    const img = lensImg;
+
+    // QR first (fast)
+    lensBusy('Scanning for codes…');
+    const qr = await scanQR(img);
+
+    // Objects
+    lensBusy('Recognizing objects…');
+    const objs = await classify(img);
+
+    // OCR (slowest)
+    lensBusy('Reading text…');
+    const text = await readText(lensDataUrl);
+
+    let html = '';
+
+    if(qr){
+      const isUrl = /^https?:\/\//i.test(qr);
+      html += `<div class="lcard"><h4>Code found</h4>
+        <div class="ltext">${qr.replace(/</g,'&lt;')}</div>
+        ${isUrl ? `<a class="lact" href="${qr}" target="_blank" rel="noopener">Open link →</a>` :
+          `<a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(qr)}" target="_blank" rel="noopener">Search this →</a>`}
+      </div>`;
+    }
+
+    const colors = findColors(img);
+    if(colors.length){
+      html += '<div class="lcard"><h4>রঙ</h4>' + colors.map(c =>
+        `<div class="lobj"><span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #888;margin-right:8px;background:rgb(${c.rgb})"></span>${c.name}</span><span class="lpct">${c.pct}%</span></div>`).join('') + '</div>';
+    }
+
+    if(objs.length){
+      html += `<div class="lcard"><h4>Objects</h4>` +
+        objs.map(o=>`<div class="lobj"><span>${o.className}</span><span class="lpct">${Math.round(o.probability*100)}%</span></div>`).join('') +
+        `<a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(objs[0].className)}" target="_blank" rel="noopener">Search "${objs[0].className}" →</a>` +
+      `</div>`;
+    }
+
+    if(text){
+      const short = text.replace(/\s+/g,' ').trim();
+      html += `<div class="lcard"><h4>Text</h4>
+        <div class="ltext">${text.replace(/</g,'&lt;')}</div>
+        <a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(short.slice(0,120))}" target="_blank" rel="noopener">Search this text →</a>
+      </div>`;
+    }
+
+    if(!qr && !objs.length && !text){
+      html += `<div class="lcard"><h4>Nothing found</h4>
+        <div class="ltext">Could not read text, a code or a known object in this photo. Try a clearer, closer picture.</div></div>`;
+    }
+
+    lensOut.innerHTML = html;
+    lensRun.disabled = false;
+  });
+</script>
+<script>
+  window.voiceResult = t => { q.value = t; box.classList.add('hastext'); closeHist(); doSearch(t); };
+</script>
+<script src="libs/jsQR.js"></script>
+<script src="libs/tesseract.min.js"></script>
+<script src="libs/tf.min.js"></script>
+<script src="libs/mobilenet.min.js"></script>
+</body>
+</html>
