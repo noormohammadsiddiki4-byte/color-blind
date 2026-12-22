@@ -405,6 +405,21 @@
   }
   footer .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 </style>
+<style>
+  body{background:#fff;justify-content:flex-start}
+  :root[data-theme="dark"] body{background:#202124}
+  body::before,body::after{display:none}
+  .wrap:not(.shrunk){margin-top:14vh}
+  .tag{display:none}
+  .logo{gap:8px;margin-bottom:24px}
+  .logoimg{width:64px;height:64px;filter:none}
+  .box{border:1px solid rgba(128,128,128,.35);box-shadow:none;border-radius:28px}
+  .chips{justify-content:center;gap:10px;margin-top:16px}
+  .hist.on{box-shadow:0 4px 14px rgba(0,0,0,.18);border-radius:20px;margin-top:4px}
+  .hist:has(.hempty){display:none!important}
+  footer{border:0;background:none;justify-content:center}
+  footer>div:first-child{display:none}
+</style>
 </head>
 <body>
 
@@ -453,7 +468,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
           </svg>
-          <input id="q" type="text" placeholder="Search the web…" autocomplete="off" autofocus>
+          <input id="q" type="text" placeholder="Ask Color Blind" autocomplete="off">
           <button type="button" class="lensbtn" id="lensBtn" title="Blind Lens — search with a photo">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/>
@@ -1055,6 +1070,10 @@
   }
 
   function startVoice(){
+    if(window.AndroidVoice){
+      AndroidVoice.start(/[\u0980-\u09FF]/.test(q.value) ? 'bn-BD' : 'en-US');
+      return;
+    }
     if(!voiceSupported()){
       voiceBar.classList.add('on');
       voiceTxt.textContent = 'Voice search is not supported on this browser.';
@@ -1101,8 +1120,31 @@
   chipVoice.addEventListener('click', startVoice);
   voiceStop.addEventListener('click', stopVoice);
 
+  const escH = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  let extraRun = 0;
+  async function addExtras(term){
+    const run = ++extraRun;
+    let box = document.getElementById('extraBox');
+    if(!box){ box = document.createElement('div'); box.id = 'extraBox'; relatedEl.after(box); }
+    box.innerHTML = '<div class="related on"><h3>Images</h3><div id="xImg">Loading…</div><h3>News</h3><div id="xNews">Loading…</div></div>';
+    const set = (id, html) => { if(run === extraRun) box.querySelector('#'+id).innerHTML = html; };
+    const e = encodeURIComponent(term);
+    fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=300&gsrsearch=' + encodeURIComponent('filetype:bitmap ' + term))
+      .then(r => r.json()).then(d => {
+        const list = Object.values((d.query||{}).pages||{}).map(x => (x.imageinfo||[])[0]).filter(Boolean);
+        set('xImg', list.length ? '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' + list.map(i =>
+          `<a href="${escH(i.descriptionurl)}" target="_blank" rel="noopener"><img src="${escH(i.thumburl)}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px"></a>`).join('') + '</div>' : 'No images found.');
+      }).catch(() => set('xImg', 'Could not load images.'));
+    fetch('https://api.gdeltproject.org/api/v2/doc/doc?mode=artlist&format=json&maxrecords=5&sort=datedesc&query=' + e)
+      .then(r => r.json()).then(d => {
+        const list = (d.articles||[]).filter(a => /^https?:/i.test(a.url));
+        set('xNews', list.length ? list.map(a => `<div class="rcard"><a href="${escH(a.url)}" target="_blank" rel="noopener">${escH(a.title)}</a><div class="rurl">${escH(a.domain)}</div></div>`).join('') : 'No news found.');
+      }).catch(() => set('xNews', `Could not load news. <a href="https://news.google.com/search?q=${e}" target="_blank" rel="noopener">Open Google News</a>`));
+  }
+
   async function doSearch(term){
     if(!term) return;
+    addExtras(term);
     closeHist();
     addHist(term);
     trPanel.classList.remove('on');
@@ -1242,11 +1284,47 @@
     });
   }
 
+  // ---- Colors (Bangla names) ----
+  function colorName(r,g,b){
+    const max = Math.max(r,g,b)/255, min = Math.min(r,g,b)/255, l = (max+min)/2, d = max-min;
+    if(l < 0.15) return 'কালো';
+    if(l > 0.88) return 'সাদা';
+    if(d < 0.12) return 'ধূসর';
+    const R=r/255, G=g/255, B=b/255;
+    let h = max===R ? ((G-B)/d+6)%6 : max===G ? (B-R)/d+2 : (R-G)/d+4;
+    h *= 60;
+    if(h < 15 || h >= 345) return l > 0.7 ? 'গোলাপি' : 'লাল';
+    if(h < 45) return l < 0.4 ? 'বাদামি' : 'কমলা';
+    if(h < 70) return l < 0.35 ? 'জলপাই' : 'হলুদ';
+    if(h < 165) return 'সবুজ';
+    if(h < 200) return 'আকাশি';
+    if(h < 255) return 'নীল';
+    if(h < 310) return 'বেগুনি';
+    return 'গোলাপি';
+  }
+  function findColors(img){
+    try{
+      const cv = document.createElement('canvas'); cv.width = cv.height = 80;
+      const cx = cv.getContext('2d'); cx.drawImage(img,0,0,80,80);
+      const d = cx.getImageData(0,0,80,80).data, m = {};
+      let n = 0;
+      for(let i=0;i<d.length;i+=4){
+        if(d[i+3] < 128) continue;
+        const k = colorName(d[i],d[i+1],d[i+2]);
+        const v = m[k] || (m[k] = [0,0,0,0]);
+        v[0]++; v[1]+=d[i]; v[2]+=d[i+1]; v[3]+=d[i+2]; n++;
+      }
+      return Object.entries(m).sort((a,b)=>b[1][0]-a[1][0]).slice(0,4)
+        .map(([name,v]) => ({name, pct:Math.round(v[0]*100/n), rgb:[1,2,3].map(j=>Math.round(v[j]/v[0])).join(',')}))
+        .filter(c => c.pct >= 5);
+    }catch(e){ return []; }
+  }
+
   // ---- 2) OCR via Tesseract.js ----
   async function readText(dataUrl){
     if(typeof Tesseract === 'undefined') return '';
     try{
-      const { data } = await Tesseract.recognize(dataUrl, 'eng', {
+      const { data } = await Tesseract.recognize(dataUrl, 'ben+eng', {
         workerPath: 'libs/tesseract-worker.min.js',
         corePath: 'libs/tesseract-core.wasm.js',
         langPath: 'https://tessdata.projectnaptha.com/4.0.0'
@@ -1295,6 +1373,12 @@
       </div>`;
     }
 
+    const colors = findColors(img);
+    if(colors.length){
+      html += '<div class="lcard"><h4>রঙ</h4>' + colors.map(c =>
+        `<div class="lobj"><span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #888;margin-right:8px;background:rgb(${c.rgb})"></span>${c.name}</span><span class="lpct">${c.pct}%</span></div>`).join('') + '</div>';
+    }
+
     if(objs.length){
       html += `<div class="lcard"><h4>Objects</h4>` +
         objs.map(o=>`<div class="lobj"><span>${o.className}</span><span class="lpct">${Math.round(o.probability*100)}%</span></div>`).join('') +
@@ -1310,14 +1394,17 @@
       </div>`;
     }
 
-    if(!html){
-      html = `<div class="lcard"><h4>Nothing found</h4>
+    if(!qr && !objs.length && !text){
+      html += `<div class="lcard"><h4>Nothing found</h4>
         <div class="ltext">Could not read text, a code or a known object in this photo. Try a clearer, closer picture.</div></div>`;
     }
 
     lensOut.innerHTML = html;
     lensRun.disabled = false;
   });
+</script>
+<script>
+  window.voiceResult = t => { q.value = t; box.classList.add('hastext'); closeHist(); doSearch(t); };
 </script>
 <script src="libs/jsQR.js"></script>
 <script src="libs/tesseract.min.js"></script>
