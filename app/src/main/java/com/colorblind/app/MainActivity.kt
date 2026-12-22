@@ -1,7 +1,9 @@
 package com.colorblind.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -41,15 +43,39 @@ class MainActivity : AppCompatActivity() {
     // Voice search through the phone's speech service (no mic permission needed)
     inner class VoiceBridge {
         @JavascriptInterface
-        fun start(lang: String) = runOnUiThread {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-            try {
-                startActivityForResult(intent, VOICE_REQUEST)
-            } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "Voice search is not available", Toast.LENGTH_SHORT).show()
+        fun start(lang: String) {
+            runOnUiThread {
+                voiceLang = lang
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    openVoice()
+                } else {
+                    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC_REQUEST)
+                }
             }
+        }
+    }
+
+    private val MIC_REQUEST = 1003
+    private var voiceLang = "en-US"
+
+    private fun openVoice() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, voiceLang)
+        try {
+            startActivityForResult(intent, VOICE_REQUEST)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Voice search is not available", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != MIC_REQUEST) return
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            openVoice()
+        } else {
+            Toast.makeText(this, "Allow the microphone in Settings to use voice search", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -104,9 +130,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(web)
+        Toast.makeText(this, "Voice update 3", Toast.LENGTH_LONG).show()
 
         // Color Blind — live site (version query busts CDN/WebView cache)
-        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=90")
+        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=91")
     }
 
     @Deprecated("Deprecated in Java")
