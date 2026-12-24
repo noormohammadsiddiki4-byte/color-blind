@@ -177,13 +177,15 @@
 
   /* ---- Quick chips under the search bar (Google-style) ---- */
   .chips{
-    display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;
+    display:flex;gap:10px;margin-top:18px;
+    width:100%;max-width:584px;
   }
   .chip{
+    flex:1 1 0;min-width:0;justify-content:center;
     display:inline-flex;align-items:center;gap:8px;
     border:1px solid var(--line);border-radius:999px;background:var(--card);
-    padding:9px 18px;font-size:14px;font-family:inherit;color:var(--ink);
-    cursor:pointer;transition:.15s;
+    padding:9px 10px;font-size:14px;font-family:inherit;color:var(--ink);
+    cursor:pointer;transition:.15s;white-space:nowrap;
   }
   .chip:hover{border-color:var(--c1);color:var(--c1);box-shadow:0 2px 10px rgba(66,133,244,.18)}
   .chip svg{width:17px;height:17px;flex:none}
@@ -247,6 +249,54 @@
   }
   .trgo:hover{filter:brightness(1.05);box-shadow:0 2px 10px rgba(66,133,244,.35)}
   .trgo:disabled{opacity:.55;cursor:default;filter:none;box-shadow:none}
+
+  /* ---- News panel ---- */
+  .newspanel{
+    width:100%;max-width:584px;margin-top:26px;display:none;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px 20px;box-shadow:0 2px 14px rgba(32,33,36,.06);
+  }
+  .newspanel.on{display:block;animation:pop .16s ease-out}
+  .nwshead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .nwshead .nwstitle{font-size:16px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .nwshead .nwstitle svg{width:18px;height:18px}
+  .nwslang{display:flex;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .nwslang button{
+    font-family:inherit;font-size:13px;color:var(--soft);background:transparent;border:0;
+    border-radius:999px;padding:5px 14px;cursor:pointer;transition:.15s;
+  }
+  .nwslang button.active{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .nwscats{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:6px;scrollbar-width:none}
+  .nwscats::-webkit-scrollbar{display:none}
+  .nwscat{
+    flex:none;font-family:inherit;font-size:13px;color:var(--soft);background:var(--bg2);
+    border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;transition:.15s;
+  }
+  .nwscat:hover{color:var(--c1);border-color:var(--c1)}
+  .nwscat.active{background:var(--c1);color:#fff;border-color:var(--c1)}
+  .nwslist{display:flex;flex-direction:column;gap:2px;min-height:120px}
+  .nwsitem{
+    display:flex;gap:12px;padding:12px 8px;border-bottom:1px solid var(--line);
+    text-decoration:none;color:var(--ink);border-radius:8px;transition:.12s;
+  }
+  .nwsitem:last-child{border-bottom:0}
+  .nwsitem:hover{background:var(--hover)}
+  .nwsitem .nwsbody{flex:1;min-width:0}
+  .nwsitem .nwsname{font-size:15px;font-weight:500;line-height:1.4;color:var(--ink);margin-bottom:5px}
+  .nwsitem:hover .nwsname{color:var(--c1)}
+  .nwsitem .nwsmeta{font-size:12.5px;color:var(--soft);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .nwsitem .nwssrc{font-weight:600;color:var(--c3)}
+  .nwsitem .nwsimg{
+    flex:none;width:76px;height:58px;border-radius:10px;object-fit:cover;background:var(--bg2);
+  }
+  .nwsmsg{color:var(--soft);font-size:14px;text-align:center;padding:30px 0}
+  .nwsmsg .spinner{margin:0 auto 12px}
+  .nwsfoot{display:flex;justify-content:center;padding-top:12px}
+  .nwsrefresh{
+    font-family:inherit;font-size:13.5px;color:var(--c1);background:transparent;
+    border:1px solid var(--line);border-radius:999px;padding:8px 20px;cursor:pointer;transition:.15s;
+  }
+  .nwsrefresh:hover{border-color:var(--c1);box-shadow:0 2px 10px rgba(66,133,244,.18)}
 
   .btns{display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap}
   button.primary{
@@ -483,6 +533,14 @@
         </svg>
         Voice
       </button>
+      <button type="button" class="chip" id="chipNews">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/>
+          <path d="M17 8h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2"/>
+          <path d="M8 9h6"/><path d="M8 13h6"/><path d="M8 17h4"/>
+        </svg>
+        News
+      </button>
     </div>
 
     <div class="voicebar" id="voiceBar">
@@ -506,6 +564,28 @@
       <div class="trout empty" id="trOut">Translation will appear here…</div>
       <div class="trfoot">
         <button type="button" class="trgo" id="trGo">Translate</button>
+      </div>
+    </div>
+
+    <div class="newspanel" id="newsPanel">
+      <div class="nwshead">
+        <div class="nwstitle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/>
+            <path d="M17 8h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2"/>
+            <path d="M8 9h6"/><path d="M8 13h6"/><path d="M8 17h4"/>
+          </svg>
+          <span id="newsTitle">Today's News</span>
+        </div>
+        <div class="nwslang" id="newsLang">
+          <button type="button" data-lang="bn" class="active">বাংলা</button>
+          <button type="button" data-lang="en">English</button>
+        </div>
+      </div>
+      <div class="nwscats" id="newsCats"></div>
+      <div class="nwslist" id="newsList"></div>
+      <div class="nwsfoot">
+        <button type="button" class="nwsrefresh" id="newsRefresh">↻ Refresh</button>
       </div>
     </div>
 
@@ -902,6 +982,7 @@
     if(on){
       articleEl.classList.remove('on');
       relatedEl.classList.remove('on');
+      if(typeof newsPanel !== 'undefined' && newsPanel) newsPanel.classList.remove('on');
       wrap.classList.add('shrunk');
       closeHist();
       if(typeof stopVoice === 'function') stopVoice();
@@ -964,6 +1045,154 @@
     }
   }
   trGo.addEventListener('click', doTranslate);
+
+  /* ================= News (daily headlines via RSS) ================= */
+  const newsPanel  = document.getElementById('newsPanel');
+  const newsList   = document.getElementById('newsList');
+  const newsCats   = document.getElementById('newsCats');
+  const newsLang   = document.getElementById('newsLang');
+  const newsTitle  = document.getElementById('newsTitle');
+  const newsRefresh= document.getElementById('newsRefresh');
+  const chipNews   = document.getElementById('chipNews');
+
+  // Key-less RSS -> JSON via rss2json (free tier). Bengali default, English optional.
+  const NEWS_FEEDS = {
+    bn: {
+      all:     ['https://www.prothomalo.com/feed',
+                'https://www.thedailystar.net/frontpage/rss.xml'],
+      sports:  ['https://www.thedailystar.net/sports/rss.xml'],
+      tech:    ['https://www.thedailystar.net/tech-startup/rss.xml'],
+      business:['https://www.thedailystar.net/business/rss.xml'],
+      ent:     ['https://www.thedailystar.net/entertainment/rss.xml'],
+      bd:      ['https://www.thedailystar.net/bangladesh/rss.xml']
+    },
+    en: {
+      all:     ['https://feeds.bbci.co.uk/news/world/rss.xml'],
+      sports:  ['https://feeds.bbci.co.uk/sport/rss.xml'],
+      tech:    ['https://feeds.bbci.co.uk/news/technology/rss.xml'],
+      business:['https://feeds.bbci.co.uk/news/business/rss.xml'],
+      ent:     ['https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml'],
+      bd:      ['https://feeds.bbci.co.uk/news/world/asia/rss.xml']
+    }
+  };
+  const NEWS_CATS = {
+    bn: [['all','সব'],['sports','খেলা'],['tech','প্রযুক্তি'],['business','ব্যবসা'],['ent','বিনোদন'],['bd','বাংলাদেশ']],
+    en: [['all','Top'],['sports','Sport'],['tech','Tech'],['business','Business'],['ent','Entertainment'],['bd','Asia']]
+  };
+  const NEWS_SRC = {
+    bn: {'prothomalo.com':'প্রথম আলো','thedailystar.net':'ডেইলি স্টার'},
+    en: {'bbc.co.uk':'BBC'}
+  };
+  let newsLangCur = 'bn';
+  let newsCatCur  = 'all';
+
+  function newsSrcName(url, lang){
+    try{
+      const host = new URL(url).hostname.replace(/^www\./,'');
+      const map = NEWS_SRC[lang] || {};
+      for(const k in map){ if(host.indexOf(k) >= 0) return map[k]; }
+      return host;
+    }catch(e){ return ''; }
+  }
+  function newsTimeAgo(d){
+    if(!d) return '';
+    const t = Date.parse(d);
+    if(isNaN(t)) return '';
+    const s = Math.max(0, (Date.now()-t)/1000);
+    if(s < 3600) return Math.round(s/60) + (newsLangCur==='bn'?' মিনিট আগে':'m ago');
+    if(s < 86400) return Math.round(s/3600) + (newsLangCur==='bn'?' ঘণ্টা আগে':'h ago');
+    return Math.round(s/86400) + (newsLangCur==='bn'?' দিন আগে':'d ago');
+  }
+
+  function renderNewsCats(){
+    newsCats.innerHTML = NEWS_CATS[newsLangCur].map(([k,label])=>
+      `<button type="button" class="nwscat${k===newsCatCur?' active':''}" data-cat="${k}">${label}</button>`
+    ).join('');
+  }
+
+  async function fetchFeed(url){
+    const api = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url);
+    const r = await fetch(api);
+    const d = await r.json();
+    if(d && d.status === 'ok' && Array.isArray(d.items)) return d.items;
+    return [];
+  }
+
+  async function loadNews(){
+    newsList.innerHTML = '<div class="nwsmsg"><div class="spinner"></div>' +
+      (newsLangCur==='bn'?'খবর আনা হচ্ছে…':'Loading news…') + '</div>';
+    const feeds = (NEWS_FEEDS[newsLangCur] && NEWS_FEEDS[newsLangCur][newsCatCur]) || [];
+    let items = [];
+    try{
+      const results = await Promise.all(feeds.map(fetchFeed));
+      results.forEach(list => { items = items.concat(list); });
+    }catch(e){}
+    // de-dupe by title, sort newest first
+    const seen = {};
+    items = items.filter(it => {
+      const k = (it.title||'').trim();
+      if(!k || seen[k]) return false;
+      seen[k] = 1; return true;
+    });
+    items.sort((a,b)=> (Date.parse(b.pubDate||0)||0) - (Date.parse(a.pubDate||0)||0));
+    items = items.slice(0, 30);
+
+    if(!items.length){
+      newsList.innerHTML = '<div class="nwsmsg">' +
+        (newsLangCur==='bn'?'এখন খবর আনা যাচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'
+                            :'Could not load news right now. Check your internet and try again.') + '</div>';
+      return;
+    }
+    newsList.innerHTML = items.map(it=>{
+      const title = (it.title||'').replace(/</g,'&lt;');
+      const src   = newsSrcName(it.link||'', newsLangCur);
+      const ago   = newsTimeAgo(it.pubDate);
+      const img   = (it.thumbnail && /^https?:/.test(it.thumbnail)) ? it.thumbnail : '';
+      return `<a class="nwsitem" href="${it.link}" target="_blank" rel="noopener">
+        <div class="nwsbody">
+          <div class="nwsname">${title}</div>
+          <div class="nwsmeta">${src?`<span class="nwssrc">${src}</span>`:''}${ago?`<span>· ${ago}</span>`:''}</div>
+        </div>
+        ${img?`<img class="nwsimg" src="${img}" loading="lazy" alt="">`:''}
+      </a>`;
+    }).join('');
+  }
+
+  function newsOpen(){
+    const on = newsPanel.classList.toggle('on');
+    if(on){
+      articleEl.classList.remove('on');
+      relatedEl.classList.remove('on');
+      trPanel.classList.remove('on');
+      wrap.classList.add('shrunk');
+      closeHist();
+      if(typeof stopVoice === 'function') stopVoice();
+      renderNewsCats();
+      loadNews();
+    }
+  }
+  chipNews.addEventListener('click', newsOpen);
+
+  newsLang.addEventListener('click', e=>{
+    const b = e.target.closest('button[data-lang]');
+    if(!b) return;
+    newsLangCur = b.dataset.lang;
+    newsCatCur  = 'all';
+    [...newsLang.querySelectorAll('button')].forEach(x=>x.classList.toggle('active', x===b));
+    newsTitle.textContent = newsLangCur==='bn' ? 'আজকের খবর' : "Today's News";
+    renderNewsCats();
+    loadNews();
+  });
+
+  newsCats.addEventListener('click', e=>{
+    const b = e.target.closest('button[data-cat]');
+    if(!b) return;
+    newsCatCur = b.dataset.cat;
+    [...newsCats.querySelectorAll('button')].forEach(x=>x.classList.toggle('active', x===b));
+    loadNews();
+  });
+
+  newsRefresh.addEventListener('click', loadNews);
 
   /* ================= Voice search (Web Speech API) ================= */
   const chipVoice = document.getElementById('chipVoice');
@@ -1036,6 +1265,7 @@
     relatedEl.classList.remove('on');
     relatedEl.innerHTML = '';
     trPanel.classList.remove('on');
+    newsPanel.classList.remove('on');
     wrap.classList.remove('shrunk');
     document.body.classList.remove('searching');
     q.value = '';
@@ -1051,6 +1281,7 @@
     closeHist();
     addHist(term);
     trPanel.classList.remove('on');
+    newsPanel.classList.remove('on');
     if(typeof stopVoice === 'function') stopVoice();
     wrap.classList.add('shrunk');
     articleEl.classList.add('on');
