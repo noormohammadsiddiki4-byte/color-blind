@@ -123,32 +123,57 @@
   .clr:hover{color:var(--ink)}
   .box.hastext .clr{display:block}
 
-  /* history list under the bar */
+  /* ---- Full-screen search screen (Google-style) ---- */
   .hist{
-    position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:15;
-    background:var(--card);border:1px solid var(--line);border-radius:14px;
-    box-shadow:0 8px 28px rgba(0,0,0,.22);padding:6px;display:none;
-    max-height:340px;overflow-y:auto;text-align:left;
+    position:fixed;inset:0;z-index:30;background:var(--bg);
+    display:none;flex-direction:column;padding:0 20px;overflow-y:auto;
   }
-  .hist.on{display:block;animation:pop .14s ease-out}
+  .hist.on{display:flex;animation:pop .16s ease-out}
+  .hist .hinner{width:100%;max-width:584px;margin:0 auto}
+  .hist .htop{padding-top:14px}
+  .hist .hback{
+    flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
+    width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    transition:.15s;padding:0;
+  }
+  .hist .hback:hover{color:var(--ink);background:var(--hover)}
+  .hist .hback svg{width:20px;height:20px}
+  .hist .sbar{
+    display:flex;align-items:center;gap:10px;margin-top:8px;
+    border-bottom:1px solid var(--line);padding:6px 2px 12px;
+  }
+  .hist .sbar svg.mag{flex:none;width:20px;height:20px;opacity:.55}
+  .hist .sbar input{
+    flex:1;border:0;outline:0;font-size:19px;background:transparent;color:var(--ink);
+    font-family:inherit;padding:4px 0;
+  }
+  .hist .sbar .sclr{
+    flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
+    font-size:16px;display:none;padding:2px 6px;border-radius:50%;
+  }
+  .hist .sbar .sclr:hover{color:var(--ink)}
+  .hist .sbar.hastext .sclr{display:block}
+  .hist .hlist{margin-top:6px;padding-bottom:30px}
   .hhead{
     display:flex;justify-content:space-between;align-items:center;
-    padding:8px 12px 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);
+    padding:16px 4px 8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);
   }
-  .hhead button{background:transparent;border:0;color:var(--c1);cursor:pointer;font-size:12px;font-family:inherit}
+  .hhead button{background:transparent;border:0;color:var(--c1);cursor:pointer;font-size:12px;font-family:inherit;text-transform:none;letter-spacing:0}
   html[data-theme="dark"] .hhead button{color:#8ab4f8}
   .hrow{
-    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;
+    display:flex;align-items:center;gap:14px;padding:13px 6px;cursor:pointer;
+    border-bottom:1px solid var(--line);
   }
   .hrow:hover{background:var(--hover)}
-  .hrow .htxt{flex:1;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hrow svg{width:18px;height:18px;flex:none;opacity:.5}
+  .hrow .htxt{flex:1;font-size:15.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hrow .hdel{
     flex:none;color:var(--soft);font-size:15px;border:0;background:transparent;cursor:pointer;
     padding:2px 6px;border-radius:50%;opacity:0;transition:.15s;
   }
   .hrow:hover .hdel{opacity:1}
   .hrow .hdel:hover{color:var(--c2)}
-  .hempty{color:var(--soft);font-size:13.5px;text-align:center;padding:18px 0}
+  .hempty{color:var(--soft);font-size:13.5px;text-align:center;padding:26px 0}
 
   /* ---- Quick chips under the search bar (Google-style) ---- */
   .chips{
@@ -430,7 +455,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
           </svg>
-          <input id="q" type="text" placeholder="Search the web…" autocomplete="off" autofocus>
+          <input id="q" type="text" placeholder="Search the web…" autocomplete="off" readonly>
           <button type="button" class="lensbtn" id="lensBtn" title="Blind Lens — search with a photo">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/>
@@ -441,7 +466,6 @@
           <button type="button" class="clr" id="clr" title="Clear">✕</button>
         </div>
       </form>
-      <div class="hist" id="hist"></div>
     </div>
 
     <div class="chips" id="chips">
@@ -487,6 +511,26 @@
 
     <div class="article" id="article"></div>
     <div class="related" id="related"></div>
+  </div>
+
+  <div class="hist" id="hist">
+    <div class="hinner">
+      <div class="htop">
+        <button type="button" class="hback" id="hback" title="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <form class="sbar" id="sform">
+          <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
+          </svg>
+          <input id="sq" type="text" placeholder="Search the web…" autocomplete="off">
+          <button type="button" class="sclr" id="sclr" title="Clear">✕</button>
+        </form>
+      </div>
+      <div class="hlist" id="hlist"></div>
+    </div>
   </div>
 
   <div class="modal" id="about">
@@ -701,22 +745,26 @@
   document.getElementById('mClear').addEventListener('click', ()=>{ saveHist([]); renderHist(); menu.classList.remove('on'); });
 
   const histEl = document.getElementById('hist');
+  const hlist  = document.getElementById('hlist');
+  const sq     = document.getElementById('sq');
+  const sform  = document.getElementById('sform');
+  const sclr   = document.getElementById('sclr');
+  const hback  = document.getElementById('hback');
   const q = document.getElementById('q');
   const box = document.getElementById('box');
   const clr = document.getElementById('clr');
 
-  // Recent searches dropdown (Google-style) — opens under the bar on focus
+  // Full-screen search screen: recent searches below a thin divider
   function renderHist(){
     const a = loadHist();
     if(!histOn || !a.length){
-      histEl.innerHTML = '';
-      histEl.classList.remove('on');
+      hlist.innerHTML = '';
       return;
     }
-    histEl.innerHTML =
+    hlist.innerHTML =
       `<div class="hhead"><span>Recent</span><button id="hclear">Clear</button></div>` +
-      a.slice(0, 6).map(t=>`<div class="hrow" data-t="${encodeURIComponent(t)}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:17px;height:17px;flex:none;opacity:.5">
+      a.slice(0, 8).map(t=>`<div class="hrow" data-t="${encodeURIComponent(t)}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
         </svg>
         <span class="htxt">${t.replace(/</g,'&lt;')}</span>
@@ -724,7 +772,7 @@
       </div>`).join('');
     const hc = document.getElementById('hclear');
     if(hc) hc.addEventListener('click', e=>{ e.stopPropagation(); saveHist([]); renderHist(); });
-    histEl.querySelectorAll('.hrow').forEach(row=>{
+    hlist.querySelectorAll('.hrow').forEach(row=>{
       row.addEventListener('click', e=>{
         if(e.target.classList.contains('hdel')) return;
         const t = decodeURIComponent(row.dataset.t);
@@ -735,17 +783,34 @@
         removeHist(decodeURIComponent(row.dataset.t));
       });
     });
-    histEl.classList.add('on');
   }
 
-  function openHist(){ renderHist(); }
+  function openHist(){
+    renderHist();
+    sq.value = q.value;
+    sform.classList.toggle('hastext', !!sq.value);
+    histEl.classList.add('on');
+    setTimeout(()=>sq.focus(), 60);
+  }
   function closeHist(){ histEl.classList.remove('on'); }
 
-  q.addEventListener('focus', ()=>{ box.classList.toggle('hastext', !!q.value); openHist(); });
-  q.addEventListener('input', ()=>{ box.classList.toggle('hastext', !!q.value); if(document.activeElement===q) openHist(); });
-  q.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeHist(); q.blur(); } });
-  clr.addEventListener('click', ()=>{ q.value=''; box.classList.remove('hastext'); q.focus(); openHist(); });
-  document.addEventListener('click', e=>{ if(!document.querySelector('.searchwrap').contains(e.target)) closeHist(); });
+  sform.addEventListener('submit', e=>{
+    e.preventDefault();
+    const term = sq.value.trim();
+    if(!term) return;
+    q.value = term;
+    closeHist();
+    doSearch(term);
+  });
+  sq.addEventListener('input', ()=>{ sform.classList.toggle('hastext', !!sq.value); });
+  sq.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeHist(); } });
+  sclr.addEventListener('click', ()=>{ sq.value=''; sform.classList.remove('hastext'); sq.focus(); });
+  hback.addEventListener('click', closeHist);
+
+  // Home search bar: tapping it opens the full-screen search screen
+  q.addEventListener('focus', openHist);
+  box.addEventListener('click', e=>{ if(e.target.closest('.clr')) return; openHist(); });
+  clr.addEventListener('click', e=>{ e.stopPropagation(); q.value=''; box.classList.remove('hastext'); openHist(); });
 
   /* ================= Search engine (multi-source) ================= */
   const f = document.getElementById('f');
@@ -967,6 +1032,23 @@
   chipVoice.addEventListener('click', startVoice);
   voiceStop.addEventListener('click', stopVoice);
 
+  // Back to home: hide the answer, restore the big logo + chips
+  function goHome(){
+    articleEl.classList.remove('on');
+    articleEl.innerHTML = '';
+    relatedEl.classList.remove('on');
+    relatedEl.innerHTML = '';
+    trPanel.classList.remove('on');
+    wrap.classList.remove('shrunk');
+    document.body.classList.remove('searching');
+    q.value = '';
+    box.classList.remove('hastext');
+    if(typeof stopVoice === 'function') stopVoice();
+    window.scrollTo(0, 0);
+  }
+
+  window.addEventListener('popstate', ()=>{ goHome(); });
+
   async function doSearch(term){
     if(!term) return;
     closeHist();
@@ -976,6 +1058,11 @@
     wrap.classList.add('shrunk');
     articleEl.classList.add('on');
     articleEl.innerHTML = '<div class="msg"><div class="spinner"></div>Digging through many sources…</div>';
+    // push a history entry so the Android back button returns to home
+    if(!document.body.classList.contains('searching')){
+      document.body.classList.add('searching');
+      try{ history.pushState({cb:'search'}, ''); }catch(e){}
+    }
     relatedEl.classList.remove('on');
     relatedEl.innerHTML = '';
 
