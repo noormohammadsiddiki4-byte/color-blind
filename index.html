@@ -236,11 +236,21 @@
   }
   .trbox:focus{border-color:var(--c1)}
   .trout{
+    position:relative;
     width:100%;min-height:72px;margin-top:12px;font-size:15.5px;line-height:1.6;
     color:var(--ink);background:var(--bg2);border:1px dashed var(--line);
-    border-radius:12px;padding:12px 14px;white-space:pre-wrap;
+    border-radius:12px;padding:12px 44px 12px 14px;white-space:pre-wrap;
   }
   .trout.empty{color:var(--soft);font-style:italic}
+  .trcopy{
+    position:absolute;top:8px;right:8px;width:32px;height:32px;display:none;
+    align-items:center;justify-content:center;border:1px solid var(--line);
+    background:var(--card);color:var(--soft);border-radius:8px;cursor:pointer;transition:.15s;
+  }
+  .trcopy:hover{color:var(--c1);border-color:var(--c1)}
+  .trcopy svg{width:16px;height:16px}
+  .trcopy.show{display:flex}
+  .trcopy.done{color:var(--c4);border-color:var(--c4)}
   .trfoot{display:flex;align-items:center;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
   .trgo{
     font-family:inherit;font-size:14px;color:#fff;
@@ -561,7 +571,14 @@
         <select id="trTo" aria-label="Target language"></select>
       </div>
       <textarea class="trbox" id="trIn" placeholder="Type or paste text to translate…"></textarea>
-      <div class="trout empty" id="trOut">Translation will appear here…</div>
+      <div class="trout empty" id="trOut"><span id="trText">Translation will appear here…</span>
+        <button type="button" class="trcopy" id="trCopy" title="Copy translation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="11" height="11" rx="2"/>
+            <path d="M5 15V5a2 2 0 0 1 2-2h10"/>
+          </svg>
+        </button>
+      </div>
       <div class="trfoot">
         <button type="button" class="trgo" id="trGo">Translate</button>
       </div>
@@ -964,9 +981,19 @@
   const trTo    = document.getElementById('trTo');
   const trIn    = document.getElementById('trIn');
   const trOut   = document.getElementById('trOut');
+  const trText  = document.getElementById('trText');
+  const trCopy  = document.getElementById('trCopy');
   const trGo    = document.getElementById('trGo');
   const trSwap  = document.getElementById('trSwap');
   const chipTranslate = document.getElementById('chipTranslate');
+
+  // set the translation text (keeps the copy button intact) + toggle copy visibility
+  function setTrText(txt, empty){
+    trText.textContent = txt;
+    trOut.classList.toggle('empty', !!empty);
+    trCopy.classList.toggle('show', !empty);
+    trCopy.classList.remove('done');
+  }
 
   function fillLangs(){
     const opts = TR_LANGS.map(([code,name])=>`<option value="${code}">${name}</option>`).join('');
@@ -995,11 +1022,9 @@
     const a = trFrom.value, b = trTo.value;
     if(a === 'auto'){ trFrom.value = b; trTo.value = 'bn'; return; }
     trFrom.value = b; trTo.value = a;
-    if(trOut.textContent && !trOut.classList.contains('empty')){
-      trIn.value = trOut.textContent;
-      trOut.textContent = '';
-      trOut.classList.add('empty');
-      trOut.textContent = 'Translation will appear here…';
+    if(trText.textContent && !trOut.classList.contains('empty')){
+      trIn.value = trText.textContent;
+      setTrText('Translation will appear here…', true);
     }
   });
 
@@ -1032,19 +1057,44 @@
     trGo.disabled = true;
     const old = trGo.textContent;
     trGo.textContent = 'Translating…';
-    trOut.classList.remove('empty');
-    trOut.textContent = '…';
+    setTrText('…', false);
+    trCopy.classList.remove('show');
     const res = await translateText(text, trFrom.value, trTo.value);
     trGo.disabled = false;
     trGo.textContent = old;
     if(res){
-      trOut.textContent = res;
+      setTrText(res, false);
     }else{
-      trOut.classList.add('empty');
-      trOut.textContent = 'Could not translate right now. Check your internet and try again.';
+      setTrText('Could not translate right now. Check your internet and try again.', true);
     }
   }
   trGo.addEventListener('click', doTranslate);
+
+  // Enter in the input box translates (Shift+Enter makes a new line)
+  trIn.addEventListener('keydown', e=>{
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      doTranslate();
+    }
+  });
+
+  // Copy the translated text
+  trCopy.addEventListener('click', async ()=>{
+    const text = trText.textContent || '';
+    if(!text) return;
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(text);
+      }else{
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      trCopy.classList.add('done');
+      setTimeout(()=>trCopy.classList.remove('done'), 1400);
+    }catch(e){}
+  });
 
   /* ================= News (daily headlines via RSS) ================= */
   const newsPanel  = document.getElementById('newsPanel');
