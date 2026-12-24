@@ -328,33 +328,6 @@
   .welcome.on{display:block}
   .welcome b{color:var(--ink)}
 
-  /* ---- Home recent searches (Google-style) ---- */
-  .homerec{width:100%;max-width:584px;margin-top:26px;display:none;text-align:left}
-  .homerec.on{display:block;animation:pop .18s ease-out}
-  .homerec .hrhead{
-    display:flex;justify-content:space-between;align-items:center;
-    font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);
-    padding:0 4px 10px;
-  }
-  .homerec .hrhead button{
-    background:transparent;border:0;color:var(--c1);cursor:pointer;font-size:12px;font-family:inherit;
-    text-transform:none;letter-spacing:0;
-  }
-  html[data-theme="dark"] .homerec .hrhead button{color:#8ab4f8}
-  .hrrow{
-    display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;cursor:pointer;
-    transition:.13s;
-  }
-  .hrrow:hover{background:var(--hover)}
-  .hrrow svg{width:17px;height:17px;flex:none;opacity:.5}
-  .hrrow .hrtxt{flex:1;font-size:14.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .hrrow .hrdel{
-    flex:none;color:var(--soft);font-size:15px;border:0;background:transparent;cursor:pointer;
-    padding:2px 6px;border-radius:50%;opacity:0;transition:.15s;
-  }
-  .hrrow:hover .hrdel{opacity:1}
-  .hrrow .hrdel:hover{color:var(--c2)}
-
   /* ---- Blind Lens ---- */
   .lensbtn{
     flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
@@ -468,6 +441,7 @@
           <button type="button" class="clr" id="clr" title="Clear">✕</button>
         </div>
       </form>
+      <div class="hist" id="hist"></div>
     </div>
 
     <div class="chips" id="chips">
@@ -486,8 +460,6 @@
         Voice
       </button>
     </div>
-
-    <div class="homerec" id="homeRec"></div>
 
     <div class="voicebar" id="voiceBar">
       <span class="vdot"></span>
@@ -728,52 +700,52 @@
   });
   document.getElementById('mClear').addEventListener('click', ()=>{ saveHist([]); renderHist(); menu.classList.remove('on'); });
 
-  const homeRec = document.getElementById('homeRec');
+  const histEl = document.getElementById('hist');
   const q = document.getElementById('q');
   const box = document.getElementById('box');
   const clr = document.getElementById('clr');
 
-  // Home "Recent searches" (Google-style) — hidden when empty or turned off
-  function renderHomeRec(){
+  // Recent searches dropdown (Google-style) — opens under the bar on focus
+  function renderHist(){
     const a = loadHist();
     if(!histOn || !a.length){
-      homeRec.classList.remove('on');
-      homeRec.innerHTML = '';
+      histEl.innerHTML = '';
+      histEl.classList.remove('on');
       return;
     }
-    homeRec.innerHTML =
-      `<div class="hrhead"><span>Recent</span><button id="hrclear">Clear</button></div>` +
-      a.slice(0, 5).map(t=>`<div class="hrrow" data-t="${encodeURIComponent(t)}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    histEl.innerHTML =
+      `<div class="hhead"><span>Recent</span><button id="hclear">Clear</button></div>` +
+      a.slice(0, 6).map(t=>`<div class="hrow" data-t="${encodeURIComponent(t)}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:17px;height:17px;flex:none;opacity:.5">
           <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
         </svg>
-        <span class="hrtxt">${t.replace(/</g,'&lt;')}</span>
-        <button class="hrdel" title="Remove">✕</button>
+        <span class="htxt">${t.replace(/</g,'&lt;')}</span>
+        <button class="hdel" title="Remove">✕</button>
       </div>`).join('');
-    const hrc = document.getElementById('hrclear');
-    if(hrc) hrc.addEventListener('click', e=>{ e.stopPropagation(); saveHist([]); renderHomeRec(); });
-    homeRec.querySelectorAll('.hrrow').forEach(row=>{
+    const hc = document.getElementById('hclear');
+    if(hc) hc.addEventListener('click', e=>{ e.stopPropagation(); saveHist([]); renderHist(); });
+    histEl.querySelectorAll('.hrow').forEach(row=>{
       row.addEventListener('click', e=>{
-        if(e.target.classList.contains('hrdel')) return;
+        if(e.target.classList.contains('hdel')) return;
         const t = decodeURIComponent(row.dataset.t);
-        q.value = t; doSearch(t);
+        q.value = t; closeHist(); doSearch(t);
       });
-      row.querySelector('.hrdel').addEventListener('click', e=>{
+      row.querySelector('.hdel').addEventListener('click', e=>{
         e.stopPropagation();
         removeHist(decodeURIComponent(row.dataset.t));
       });
     });
-    homeRec.classList.add('on');
+    histEl.classList.add('on');
   }
 
-  function renderHist(){ renderHomeRec(); }
-  function openHist(){}
-  function closeHist(){}
+  function openHist(){ renderHist(); }
+  function closeHist(){ histEl.classList.remove('on'); }
 
-  q.addEventListener('focus', ()=>{ box.classList.toggle('hastext', !!q.value); });
-  q.addEventListener('input', ()=>{ box.classList.toggle('hastext', !!q.value); });
-  q.addEventListener('keydown', e=>{ if(e.key==='Escape'){ q.blur(); } });
-  clr.addEventListener('click', ()=>{ q.value=''; box.classList.remove('hastext'); q.focus(); });
+  q.addEventListener('focus', ()=>{ box.classList.toggle('hastext', !!q.value); openHist(); });
+  q.addEventListener('input', ()=>{ box.classList.toggle('hastext', !!q.value); if(document.activeElement===q) openHist(); });
+  q.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeHist(); q.blur(); } });
+  clr.addEventListener('click', ()=>{ q.value=''; box.classList.remove('hastext'); q.focus(); openHist(); });
+  document.addEventListener('click', e=>{ if(!document.querySelector('.searchwrap').contains(e.target)) closeHist(); });
 
   /* ================= Search engine (multi-source) ================= */
   const f = document.getElementById('f');
@@ -869,12 +841,9 @@
       articleEl.classList.remove('on');
       relatedEl.classList.remove('on');
       wrap.classList.add('shrunk');
-      homeRec.classList.remove('on');
       closeHist();
       if(typeof stopVoice === 'function') stopVoice();
       setTimeout(()=>trIn.focus(), 60);
-    }else{
-      renderHomeRec();
     }
   }
   chipTranslate.addEventListener('click', trOpen);
@@ -1003,7 +972,6 @@
     closeHist();
     addHist(term);
     trPanel.classList.remove('on');
-    homeRec.classList.remove('on');
     if(typeof stopVoice === 'function') stopVoice();
     wrap.classList.add('shrunk');
     articleEl.classList.add('on');
@@ -1213,7 +1181,7 @@
   });
 
   /* ================= init ================= */
-  renderHomeRec();
+  renderHist();
 </script>
 <script src="libs/jsQR.js"></script>
 <script src="libs/tesseract.min.js"></script>
