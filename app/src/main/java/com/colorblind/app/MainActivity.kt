@@ -1,83 +1,29 @@
 package com.colorblind.app
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import android.speech.RecognizerIntent
-import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
-import org.json.JSONObject
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var web: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private val FILE_CHOOSER_REQUEST = 1001
-
-    private val VOICE_REQUEST = 1002
-    private val VOICE_HOOK = """
-        (function(){
-          if (window.voiceHooked) return;
-          window.voiceHooked = true;
-          document.addEventListener('click', function(e){
-            var b = document.getElementById('chipVoice');
-            if (!b || !b.contains(e.target)) return;
-            e.stopImmediatePropagation();
-            e.preventDefault();
-            var q = document.getElementById('q');
-            AndroidVoice.start(/[\u0980-\u09FF]/.test(q.value) ? 'bn-BD' : 'en-US');
-          }, true);
-        })();
-    """
-
-    // Voice search through the phone's speech service (no mic permission needed)
-    inner class VoiceBridge {
-        @JavascriptInterface
-        fun start(lang: String) {
-            runOnUiThread {
-                voiceLang = lang
-                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                    openVoice()
-                } else {
-                    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC_REQUEST)
-                }
-            }
-        }
-    }
-
-    private val MIC_REQUEST = 1003
-    private var voiceLang = "en-US"
-
-    private fun openVoice() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, voiceLang)
-        try {
-            startActivityForResult(intent, VOICE_REQUEST)
-        } catch (e: Exception) {
-            Toast.makeText(this, "Voice search is not available", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != MIC_REQUEST) return
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            openVoice()
-        } else {
-            Toast.makeText(this, "Allow the microphone in Settings to use voice search", Toast.LENGTH_LONG).show()
-        }
-    }
+    private val MIC_REQUEST = 1002
+    private var pendingPermission: PermissionRequest? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,16 +41,33 @@ class MainActivity : AppCompatActivity() {
             allowContentAccess = true
         }
 
-        web.addJavascriptInterface(VoiceBridge(), "AndroidVoice")
-        // Make the Voice button use the phone's speech service, whatever the page does
-        web.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, url: String?) {
-                view?.evaluateJavascript(VOICE_HOOK, null)
-            }
-        }
+        web.webViewClient = WebViewClient()
 
         // Handle <input type="file"> so the gallery opens for photo picking
         web.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                if (request == null) return
+                val wantsAudio = request.resources.any {
+                    it == PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                }
+                if (!wantsAudio) { request.deny(); return }
+
+                val granted = ContextCompat.checkSelfPermission(
+                    this@MainActivity, android.Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+
+                if (granted) {
+                    request.grant(request.resources)
+                } else {
+                    pendingPermission = request
+                    ActivityCompat.requestPermissions(
+                        this@MainActivity,
+                        arrayOf(android.Manifest.permission.RECORD_AUDIO),
+                        MIC_REQUEST
+                    )
+                }
+            }
+
             override fun onShowFileChooser(
                 webView: WebView?,
                 callback: ValueCallback<Array<Uri>>?,
@@ -132,20 +95,11 @@ class MainActivity : AppCompatActivity() {
         setContentView(web)
 
         // Color Blind — live site (version query busts CDN/WebView cache)
-        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=92")
+        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=88")
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode == VOICE_REQUEST) {
-            val text = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (resultCode == RESULT_OK && text != null) {
-                web.evaluateJavascript(
-                    "document.getElementById('q').value = ${JSONObject.quote(text)};" +
-                    "document.getElementById('f').requestSubmit();", null)
-            }
-            return
-        }
         if (requestCode == FILE_CHOOSER_REQUEST) {
             val results: Array<Uri>? = when {
                 resultCode != RESULT_OK -> null
@@ -162,6 +116,24 @@ class MainActivity : AppCompatActivity() {
         }
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == MIC_REQUEST) {
+            val req = pendingPermission
+            pendingPermission = null
+            if (req == null) return
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                req.grant(req.resources)
+            } else {
+                req.deny()
+            }
+        }
     }
 
     override fun onBackPressed() {
