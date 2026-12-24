@@ -276,29 +276,6 @@
   .rsnip{color:var(--soft);font-size:13.5px;margin-top:3px;line-height:1.55}
 
   .msg{color:var(--soft);font-size:14px;text-align:center;padding:26px 0}
-
-  /* ---- Smart Answer Box ---- */
-  .sabox{
-    border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:22px;
-    background:var(--bg2);
-  }
-  html[data-theme="dark"] .sabox{background:rgba(138,180,248,.06);border-color:rgba(138,180,248,.22)}
-  .sabox .sakind{
-    font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--soft);
-    display:flex;align-items:center;gap:7px;margin-bottom:9px;
-  }
-  .sabox .sakind .sadot{width:8px;height:8px;border-radius:50%;background:var(--c1)}
-  .sabox .saq{font-size:13.5px;color:var(--soft);margin-bottom:6px}
-  .sabox .saval{font-size:30px;font-weight:700;line-height:1.2;color:var(--ink);word-break:break-word}
-  .sabox .saval .saunit{font-size:17px;font-weight:600;color:var(--soft);margin-left:6px}
-  .sabox .sanote{font-size:12.5px;color:var(--soft);margin-top:7px}
-  .sabox .sagrid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-  .sabox .sacell{
-    flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:10px;
-    padding:10px 12px;
-  }
-  .sabox .sacell .salbl{font-size:11.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
-  .sabox .sacell .sav2{font-size:19px;font-weight:700;margin-top:3px}
   .spinner{
     width:26px;height:26px;border-radius:50%;
     border:3px solid var(--line);border-top-color:var(--c1);
@@ -350,6 +327,33 @@
   .welcome{display:none;margin-top:10px;font-size:15px;color:var(--soft);text-align:center}
   .welcome.on{display:block}
   .welcome b{color:var(--ink)}
+
+  /* ---- Home recent searches (Google-style) ---- */
+  .homerec{width:100%;max-width:584px;margin-top:26px;display:none;text-align:left}
+  .homerec.on{display:block;animation:pop .18s ease-out}
+  .homerec .hrhead{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);
+    padding:0 4px 10px;
+  }
+  .homerec .hrhead button{
+    background:transparent;border:0;color:var(--c1);cursor:pointer;font-size:12px;font-family:inherit;
+    text-transform:none;letter-spacing:0;
+  }
+  html[data-theme="dark"] .homerec .hrhead button{color:#8ab4f8}
+  .hrrow{
+    display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;cursor:pointer;
+    transition:.13s;
+  }
+  .hrrow:hover{background:var(--hover)}
+  .hrrow svg{width:17px;height:17px;flex:none;opacity:.5}
+  .hrrow .hrtxt{flex:1;font-size:14.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hrrow .hrdel{
+    flex:none;color:var(--soft);font-size:15px;border:0;background:transparent;cursor:pointer;
+    padding:2px 6px;border-radius:50%;opacity:0;transition:.15s;
+  }
+  .hrrow:hover .hrdel{opacity:1}
+  .hrrow .hrdel:hover{color:var(--c2)}
 
   /* ---- Blind Lens ---- */
   .lensbtn{
@@ -405,7 +409,6 @@
   }
   footer .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 </style>
-<style>#about .mbox{max-height:85vh;overflow-y:auto}</style>
 </head>
 <body>
 
@@ -424,7 +427,7 @@
       <span class="grow">Theme<span class="sub" id="themeSub">Light</span></span>
     </div>
     <div class="mi" id="mHist">
-      <span class="grow">Search History<span class="sub">Save your recent searches</span></span>
+      <span class="grow">Recent searches<span class="sub">Show your recent searches on the home screen</span></span>
       <span class="sw on" id="histSw"></span>
     </div>
     <div class="mi" id="mClear">
@@ -465,7 +468,6 @@
           <button type="button" class="clr" id="clr" title="Clear">✕</button>
         </div>
       </form>
-      <div class="hist" id="hist"></div>
     </div>
 
     <div class="chips" id="chips">
@@ -484,6 +486,8 @@
         Voice
       </button>
     </div>
+
+    <div class="homerec" id="homeRec"></div>
 
     <div class="voicebar" id="voiceBar">
       <span class="vdot"></span>
@@ -518,17 +522,13 @@
       <button class="close" id="aboutClose">✕</button>
       <img src="icontr-192.png" alt="">
       <h2>Color Blind</h2>
-      <p>A clean search engine that gathers answers from several sources.</p>
+      <p>A clean, private search engine that digs through many trusted sources to bring you the most accurate answer for your query.</p>
       <div class="feat">
-        <div class="frow"><div><b>Multi-source answers</b><br>Wikipedia and DuckDuckGo results in one place.</div></div>
-        <div class="frow"><div><b>Images and news</b><br>Related photos and recent news below your answer.</div></div>
-        <div class="frow"><div><b>Smart answers</b><br>Calculator, unit conversion, date and time.</div></div>
-        <div class="frow"><div><b>Translate</b><br>Translate text between languages.</div></div>
-        <div class="frow"><div><b>Voice search</b><br>Speak in English or Bangla to search.</div></div>
-        <div class="frow"><div><b>Blind Lens</b><br>Reads English and Bangla text, QR codes, objects and colors (in Bangla) from a photo.</div></div>
-        <div class="frow"><div><b>Every source, one tap</b><br>Open your search on Google, Bing and other sites.</div></div>
-        <div class="frow"><div><b>Profile, history and theme</b><br>Saved on your device. Light and dark mode.</div></div>
-        <div class="frow"><div><b>Privacy</b><br>No accounts. Searches go to the sources used; voice and translation use online services.</div></div>
+        <div class="frow"><div><b>Multi-source answers</b><br>Wikipedia &amp; DuckDuckGo combined into one clear answer.</div></div>
+        <div class="frow"><div><b>Every source, one tap</b><br>Google · Wikipedia · DuckDuckGo · Bing · Images · News.</div></div>
+        <div class="frow"><div><b>Search history</b><br>Your recent searches, saved on your device only.</div></div>
+        <div class="frow"><div><b>Light &amp; dark theme</b><br>Easy on the eyes, day or night.</div></div>
+        <div class="frow"><div><b>Private by design</b><br>No accounts, no tracking — your data never leaves your device.</div></div>
       </div>
       <div class="moreby">
         <div class="mbtitle">More by Clio</div>
@@ -713,6 +713,7 @@
     a.unshift(term);
     if(a.length > MAX) a = a.slice(0, MAX);
     saveHist(a);
+    renderHist();
   }
   function removeHist(term){
     saveHist(loadHist().filter(x => x !== term));
@@ -727,48 +728,52 @@
   });
   document.getElementById('mClear').addEventListener('click', ()=>{ saveHist([]); renderHist(); menu.classList.remove('on'); });
 
-  const histEl = document.getElementById('hist');
+  const homeRec = document.getElementById('homeRec');
   const q = document.getElementById('q');
   const box = document.getElementById('box');
   const clr = document.getElementById('clr');
 
-  function renderHist(){
+  // Home "Recent searches" (Google-style) — hidden when empty or turned off
+  function renderHomeRec(){
     const a = loadHist();
-    if(!histOn){
-      histEl.innerHTML = '<div class="hempty">Search history is turned off.</div>';
+    if(!histOn || !a.length){
+      homeRec.classList.remove('on');
+      homeRec.innerHTML = '';
       return;
     }
-    if(!a.length){
-      histEl.innerHTML = '<div class="hempty">No recent searches yet.</div>';
-      return;
-    }
-    histEl.innerHTML = `<div class="hhead"><span>Recent searches</span><button id="hclear">Clear all</button></div>` +
-      a.map(t=>`<div class="hrow" data-t="${encodeURIComponent(t)}">
-        <span class="htxt">${t.replace(/</g,'&lt;')}</span>
-        <button class="hdel" title="Remove">✕</button>
+    homeRec.innerHTML =
+      `<div class="hrhead"><span>Recent</span><button id="hrclear">Clear</button></div>` +
+      a.slice(0, 5).map(t=>`<div class="hrrow" data-t="${encodeURIComponent(t)}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+        <span class="hrtxt">${t.replace(/</g,'&lt;')}</span>
+        <button class="hrdel" title="Remove">✕</button>
       </div>`).join('');
-    const hc = document.getElementById('hclear');
-    if(hc) hc.addEventListener('click', e=>{ e.stopPropagation(); saveHist([]); renderHist(); });
-    histEl.querySelectorAll('.hrow').forEach(row=>{
+    const hrc = document.getElementById('hrclear');
+    if(hrc) hrc.addEventListener('click', e=>{ e.stopPropagation(); saveHist([]); renderHomeRec(); });
+    homeRec.querySelectorAll('.hrrow').forEach(row=>{
       row.addEventListener('click', e=>{
-        if(e.target.classList.contains('hdel')) return;
+        if(e.target.classList.contains('hrdel')) return;
         const t = decodeURIComponent(row.dataset.t);
-        q.value = t; closeHist(); doSearch(t);
+        q.value = t; doSearch(t);
       });
-      row.querySelector('.hdel').addEventListener('click', e=>{
+      row.querySelector('.hrdel').addEventListener('click', e=>{
         e.stopPropagation();
         removeHist(decodeURIComponent(row.dataset.t));
       });
     });
+    homeRec.classList.add('on');
   }
-  function openHist(){ renderHist(); histEl.classList.add('on'); }
-  function closeHist(){ histEl.classList.remove('on'); }
 
-  q.addEventListener('focus', openHist);
-  q.addEventListener('input', ()=>{ box.classList.toggle('hastext', !!q.value); if(document.activeElement===q) openHist(); });
-  q.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeHist(); q.blur(); } });
+  function renderHist(){ renderHomeRec(); }
+  function openHist(){}
+  function closeHist(){}
+
+  q.addEventListener('focus', ()=>{ box.classList.toggle('hastext', !!q.value); });
+  q.addEventListener('input', ()=>{ box.classList.toggle('hastext', !!q.value); });
+  q.addEventListener('keydown', e=>{ if(e.key==='Escape'){ q.blur(); } });
   clr.addEventListener('click', ()=>{ q.value=''; box.classList.remove('hastext'); q.focus(); });
-  document.addEventListener('click', e=>{ if(!document.querySelector('.searchwrap').contains(e.target)) closeHist(); });
 
   /* ================= Search engine (multi-source) ================= */
   const f = document.getElementById('f');
@@ -828,122 +833,6 @@
     ];
   }
 
-  /* ================= Smart Answer (instant, no API) ================= */
-  const SA_NUM = '(\\d+(?:\\.\\d+)?)';
-
-  // 1) Pure calculator: "12*8", "200/5", "2^10", "15% of 80"
-  function saCalc(t){
-    let s = t.trim().toLowerCase()
-      .replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**')
-      .replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-')
-      .replace(/\btimes\b/g,'*').replace(/\bdivided by\b/g,'/');
-    // "15% of 80"
-    let m = s.match(new RegExp(SA_NUM+'\\s*%\\s*of\\s*'+SA_NUM));
-    if(m) return { value: (parseFloat(m[1])/100*parseFloat(m[2])), expr: t.trim() };
-    // bare "15%"
-    m = s.match(new RegExp('^'+SA_NUM+'\\s*%$'));
-    if(m) return { value: parseFloat(m[1])/100, expr: t.trim() };
-    // safe math expression only
-    if(!/^[-+*/().\d\s*]+$/.test(s)) return null;
-    if(!/[-+*/]|\*\*/.test(s)) return null;
-    try{
-      const v = Function('"use strict";return ('+s+')')();
-      if(typeof v === 'number' && isFinite(v)) return { value: v, expr: t.trim() };
-    }catch(e){}
-    return null;
-  }
-
-  // 2) Unit / currency conversion: "10 km to miles", "5 usd in bdt"
-  const SA_UNITS = {
-    km:{base:'m',f:1000,u:'km'}, m:{base:'m',f:1,u:'m'}, cm:{base:'m',f:0.01,u:'cm'},
-    mm:{base:'m',f:0.001,u:'mm'}, mile:{base:'m',f:1609.344,u:'miles'}, miles:{base:'m',f:1609.344,u:'miles'},
-    ft:{base:'m',f:0.3048,u:'ft'}, feet:{base:'m',f:0.3048,u:'ft'}, inch:{base:'m',f:0.0254,u:'in'},
-    inches:{base:'m',f:0.0254,u:'in'}, yard:{base:'m',f:0.9144,u:'yd'}, yards:{base:'m',f:0.9144,u:'yd'},
-    kg:{base:'g',f:1000,u:'kg'}, g:{base:'g',f:1,u:'g'}, gram:{base:'g',f:1,u:'g'}, grams:{base:'g',f:1,u:'g'},
-    lb:{base:'g',f:453.592,u:'lb'}, lbs:{base:'g',f:453.592,u:'lb'}, pound:{base:'g',f:453.592,u:'lb'}, pounds:{base:'g',f:453.592,u:'lb'},
-    oz:{base:'g',f:28.3495,u:'oz'}, tonne:{base:'g',f:1e6,u:'t'}, ton:{base:'g',f:1e6,u:'t'},
-    l:{base:'l',f:1,u:'L'}, litre:{base:'l',f:1,u:'L'}, liter:{base:'l',f:1,u:'L'}, liters:{base:'l',f:1,u:'L'}, litres:{base:'l',f:1,u:'L'},
-    ml:{base:'l',f:0.001,u:'mL'}, gallon:{base:'l',f:3.78541,u:'gal'}, gallons:{base:'l',f:3.78541,u:'gal'},
-    c:{base:'c',f:1,u:'°C'}, celsius:{base:'c',f:1,u:'°C'}, f:{base:'f',f:1,u:'°F'}, fahrenheit:{base:'f',f:1,u:'°F'},
-    hour:{base:'s',f:3600,u:'h'}, hours:{base:'s',f:3600,u:'h'}, hr:{base:'s',f:3600,u:'h'},
-    minute:{base:'s',f:60,u:'min'}, minutes:{base:'s',f:60,u:'min'}, min:{base:'s',f:60,u:'min'},
-    second:{base:'s',f:1,u:'s'}, seconds:{base:'s',f:1,u:'s'}, day:{base:'s',f:86400,u:'d'}, days:{base:'s',f:86400,u:'d'}
-  };
-  function saConvert(t){
-    const m = t.trim().toLowerCase().match(new RegExp('^'+SA_NUM+'\\s*([a-z°]+)\\s*(?:to|in|into|=)\\s*([a-z°]+)$'));
-    if(!m) return null;
-    const val = parseFloat(m[1]), from = m[2], to = m[3];
-    // temperature
-    const tempC = v => v, tempF = v => v;
-    if((from==='c'||from==='celsius'||from==='°c') && (to==='f'||to==='fahrenheit'||to==='°f'))
-      return { value: val*9/5+32, from:val+'°C', to:'°F', kind:'temp' };
-    if((from==='f'||from==='fahrenheit'||from==='°f') && (to==='c'||to==='celsius'||to==='°c'))
-      return { value: (val-32)*5/9, from:val+'°F', to:'°C', kind:'temp' };
-    const A = SA_UNITS[from], B = SA_UNITS[to];
-    if(A && B && A.base === B.base && A.base !== 'c' && A.base !== 'f'){
-      const out = val * A.f / B.f;
-      return { value: out, from: val+' '+A.u, to: B.u, kind:'unit' };
-    }
-    return null;
-  }
-
-  // 3) Date & time: "time in dhaka", "date", "time"
-  function saTime(t){
-    const s = t.trim().toLowerCase();
-    if(s === 'date' || s === 'today' || s === 'what is the date' || s === 'আজকের তারিখ'){
-      const d = new Date();
-      return { kind:'date', label:'Today',
-        main: d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}) };
-    }
-    let m = s.match(/^(?:time|what time is it|current time)(?:\s+in\s+(.+))?$/);
-    if(m){
-      const place = m[1];
-      const now = new Date();
-      if(!place) return { kind:'time', label:'Local time', main: now.toLocaleTimeString() };
-      return { kind:'time', label:'Time in '+place.replace(/\b\w/g,c=>c.toUpperCase()),
-               main: now.toLocaleTimeString(), note:'Your device time (timezone-based answer coming soon)' };
-    }
-    return null;
-  }
-
-  function saAnswer(t){
-    try{
-      const c = saCalc(t);
-      if(c) return { kind:'calc', label:'Calculator', main: fmtNum(c.value), note:c.expr };
-      const cv = saConvert(t);
-      if(cv){
-        if(cv.kind==='temp')
-          return { kind:'unit', label:'Temperature', main: fmtNum(cv.value)+' '+cv.to, note:cv.from+' =' };
-        return { kind:'unit', label:'Conversion', main: fmtNum(cv.value)+' '+cv.to, note:cv.from+' =' };
-      }
-      const tm = saTime(t);
-      if(tm) return tm;
-    }catch(e){}
-    return null;
-  }
-
-  function fmtNum(n){
-    if(!isFinite(n)) return '—';
-    const r = Math.round(n*1e6)/1e6;
-    return r.toLocaleString(undefined,{maximumFractionDigits:6});
-  }
-
-  function renderSA(sa){
-    if(!sa) return '';
-    let inner = '';
-    if(sa.kind==='calc' || sa.kind==='unit'){
-      inner = `<div class="saval">${sa.main}</div>` +
-              (sa.note ? `<div class="sanote">${sa.note}</div>` : '');
-    }else if(sa.kind==='date' || sa.kind==='time'){
-      inner = `<div class="saval">${sa.main}</div>` +
-              (sa.note ? `<div class="sanote">${sa.note}</div>` : '');
-    }
-    return `<div class="sabox">
-      <div class="sakind"><span class="sadot"></span>${sa.label||'Smart answer'}</div>
-      ${inner}
-    </div>`;
-  }
-
   /* ================= Translate (Google-style chip) ================= */
   const TR_LANGS = [
     ['auto','Auto Detect'],['bn','Bengali'],['en','English'],['ar','Arabic'],['hi','Hindi'],
@@ -980,9 +869,12 @@
       articleEl.classList.remove('on');
       relatedEl.classList.remove('on');
       wrap.classList.add('shrunk');
+      homeRec.classList.remove('on');
       closeHist();
       if(typeof stopVoice === 'function') stopVoice();
       setTimeout(()=>trIn.focus(), 60);
+    }else{
+      renderHomeRec();
     }
   }
   chipTranslate.addEventListener('click', trOpen);
@@ -1060,10 +952,6 @@
   }
 
   function startVoice(){
-    if(window.AndroidVoice){
-      AndroidVoice.start(/[\u0980-\u09FF]/.test(q.value) ? 'bn-BD' : 'en-US');
-      return;
-    }
     if(!voiceSupported()){
       voiceBar.classList.add('on');
       voiceTxt.textContent = 'Voice search is not supported on this browser.';
@@ -1110,34 +998,12 @@
   chipVoice.addEventListener('click', startVoice);
   voiceStop.addEventListener('click', stopVoice);
 
-  const escH = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  let extraRun = 0;
-  async function addExtras(term){
-    const run = ++extraRun;
-    let box = document.getElementById('extraBox');
-    if(!box){ box = document.createElement('div'); box.id = 'extraBox'; relatedEl.after(box); }
-    box.innerHTML = '<div class="related on"><h3>Images</h3><div id="xImg">Loading…</div><h3>News</h3><div id="xNews">Loading…</div></div>';
-    const set = (id, html) => { if(run === extraRun) box.querySelector('#'+id).innerHTML = html; };
-    const e = encodeURIComponent(term);
-    fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=300&gsrsearch=' + encodeURIComponent('filetype:bitmap ' + term))
-      .then(r => r.json()).then(d => {
-        const list = Object.values((d.query||{}).pages||{}).map(x => (x.imageinfo||[])[0]).filter(Boolean);
-        set('xImg', list.length ? '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' + list.map(i =>
-          `<a href="${escH(i.descriptionurl)}" target="_blank" rel="noopener"><img src="${escH(i.thumburl)}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px"></a>`).join('') + '</div>' : 'No images found.');
-      }).catch(() => set('xImg', 'Could not load images.'));
-    fetch('https://api.gdeltproject.org/api/v2/doc/doc?mode=artlist&format=json&maxrecords=5&sort=datedesc&query=' + e)
-      .then(r => r.json()).then(d => {
-        const list = (d.articles||[]).filter(a => /^https?:/i.test(a.url));
-        set('xNews', list.length ? list.map(a => `<div class="rcard"><a href="${escH(a.url)}" target="_blank" rel="noopener">${escH(a.title)}</a><div class="rurl">${escH(a.domain)}</div></div>`).join('') : 'No news found.');
-      }).catch(() => set('xNews', `Could not load news. <a href="https://news.google.com/search?q=${e}" target="_blank" rel="noopener">Open Google News</a>`));
-  }
-
   async function doSearch(term){
     if(!term) return;
-    addExtras(term);
     closeHist();
     addHist(term);
     trPanel.classList.remove('on');
+    homeRec.classList.remove('on');
     if(typeof stopVoice === 'function') stopVoice();
     wrap.classList.add('shrunk');
     articleEl.classList.add('on');
@@ -1145,15 +1011,11 @@
     relatedEl.classList.remove('on');
     relatedEl.innerHTML = '';
 
-    // instant Smart Answer (calculator / conversion / date-time)
-    const sa = saAnswer(term);
-    const saHTML = renderSA(sa);
-
     // fetch Wikipedia + DuckDuckGo together
     const [wiki, ddg] = await Promise.all([ wikiAnswer(term), ddgAnswer(term) ]);
 
     if(!wiki && !ddg.text){
-      articleEl.innerHTML = saHTML + `<div class="msg">No clear answer found for “${term}”.<br>Try a different spelling or a broader term.</div>`;
+      articleEl.innerHTML = `<div class="msg">No clear answer found for “${term}”.<br>Try a different spelling or a broader term.</div>`;
       renderSources(term, null);
       return;
     }
@@ -1172,7 +1034,6 @@
     }
 
     articleEl.innerHTML = `
-      ${saHTML}
       <div class="ahead">
         ${thumb ? `<img class="athumb" src="${thumb}" alt="">` : ''}
         <div>
@@ -1274,47 +1135,11 @@
     });
   }
 
-  // ---- Colors (Bangla names) ----
-  function colorName(r,g,b){
-    const max = Math.max(r,g,b)/255, min = Math.min(r,g,b)/255, l = (max+min)/2, d = max-min;
-    if(l < 0.15) return 'কালো';
-    if(l > 0.88) return 'সাদা';
-    if(d < 0.12) return 'ধূসর';
-    const R=r/255, G=g/255, B=b/255;
-    let h = max===R ? ((G-B)/d+6)%6 : max===G ? (B-R)/d+2 : (R-G)/d+4;
-    h *= 60;
-    if(h < 15 || h >= 345) return l > 0.7 ? 'গোলাপি' : 'লাল';
-    if(h < 45) return l < 0.4 ? 'বাদামি' : 'কমলা';
-    if(h < 70) return l < 0.35 ? 'জলপাই' : 'হলুদ';
-    if(h < 165) return 'সবুজ';
-    if(h < 200) return 'আকাশি';
-    if(h < 255) return 'নীল';
-    if(h < 310) return 'বেগুনি';
-    return 'গোলাপি';
-  }
-  function findColors(img){
-    try{
-      const cv = document.createElement('canvas'); cv.width = cv.height = 80;
-      const cx = cv.getContext('2d'); cx.drawImage(img,0,0,80,80);
-      const d = cx.getImageData(0,0,80,80).data, m = {};
-      let n = 0;
-      for(let i=0;i<d.length;i+=4){
-        if(d[i+3] < 128) continue;
-        const k = colorName(d[i],d[i+1],d[i+2]);
-        const v = m[k] || (m[k] = [0,0,0,0]);
-        v[0]++; v[1]+=d[i]; v[2]+=d[i+1]; v[3]+=d[i+2]; n++;
-      }
-      return Object.entries(m).sort((a,b)=>b[1][0]-a[1][0]).slice(0,4)
-        .map(([name,v]) => ({name, pct:Math.round(v[0]*100/n), rgb:[1,2,3].map(j=>Math.round(v[j]/v[0])).join(',')}))
-        .filter(c => c.pct >= 5);
-    }catch(e){ return []; }
-  }
-
   // ---- 2) OCR via Tesseract.js ----
   async function readText(dataUrl){
     if(typeof Tesseract === 'undefined') return '';
     try{
-      const { data } = await Tesseract.recognize(dataUrl, 'ben+eng', {
+      const { data } = await Tesseract.recognize(dataUrl, 'eng', {
         workerPath: 'libs/tesseract-worker.min.js',
         corePath: 'libs/tesseract-core.wasm.js',
         langPath: 'https://tessdata.projectnaptha.com/4.0.0'
@@ -1363,12 +1188,6 @@
       </div>`;
     }
 
-    const colors = findColors(img);
-    if(colors.length){
-      html += '<div class="lcard"><h4>রঙ</h4>' + colors.map(c =>
-        `<div class="lobj"><span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #888;margin-right:8px;background:rgb(${c.rgb})"></span>${c.name}</span><span class="lpct">${c.pct}%</span></div>`).join('') + '</div>';
-    }
-
     if(objs.length){
       html += `<div class="lcard"><h4>Objects</h4>` +
         objs.map(o=>`<div class="lobj"><span>${o.className}</span><span class="lpct">${Math.round(o.probability*100)}%</span></div>`).join('') +
@@ -1384,17 +1203,17 @@
       </div>`;
     }
 
-    if(!qr && !objs.length && !text){
-      html += `<div class="lcard"><h4>Nothing found</h4>
+    if(!html){
+      html = `<div class="lcard"><h4>Nothing found</h4>
         <div class="ltext">Could not read text, a code or a known object in this photo. Try a clearer, closer picture.</div></div>`;
     }
 
     lensOut.innerHTML = html;
     lensRun.disabled = false;
   });
-</script>
-<script>
-  window.voiceResult = t => { q.value = t; box.classList.add('hastext'); closeHist(); doSearch(t); };
+
+  /* ================= init ================= */
+  renderHomeRec();
 </script>
 <script src="libs/jsQR.js"></script>
 <script src="libs/tesseract.min.js"></script>
