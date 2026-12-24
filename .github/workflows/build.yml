@@ -26,6 +26,55 @@ jobs:
         with:
           packages: 'platforms;android-34 build-tools;34.0.0 platform-tools'
 
+      - name: Setup Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+          add-to-path: true
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: rustxng-cargo-${{ runner.os }}
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Clone RustXNG
+        run: |
+          git clone --depth 1 https://github.com/RustXNG/RustXNG.git rustxng-build
+
+      - name: Build RustXNG for Android (arm64-v8a)
+        run: |
+          cd rustxng-build
+          export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
+          cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release --locked
+
+      - name: Place RustXNG binary into app assets
+        run: |
+          mkdir -p app/src/main/assets
+          cp app/src/main/jniLibs/arm64-v8a/librustxng.so app/src/main/assets/rustxng
+          chmod +x app/src/main/assets/rustxng
+          ls -la app/src/main/assets/
+
+      - name: Copy web app into assets (offline, no CORS)
+        run: |
+          mkdir -p app/src/main/assets/web
+          cp index.html app/src/main/assets/web/
+          cp manifest.json app/src/main/assets/web/ 2>/dev/null || true
+          cp *.png app/src/main/assets/web/ 2>/dev/null || true
+          cp -r libs app/src/main/assets/web/ 2>/dev/null || true
+          ls -la app/src/main/assets/web/ | head
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 

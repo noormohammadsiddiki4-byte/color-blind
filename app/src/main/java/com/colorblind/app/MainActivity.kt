@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -16,6 +17,8 @@ import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.io.File
+import java.io.FileOutputStream
 
 class MainActivity : AppCompatActivity() {
 
@@ -24,6 +27,10 @@ class MainActivity : AppCompatActivity() {
     private val FILE_CHOOSER_REQUEST = 1001
     private val MIC_REQUEST = 1002
     private var pendingPermission: PermissionRequest? = null
+
+    // RustXNG local metasearch server
+    private var rxngProc: Process? = null
+    private val RXNG_PORT = 29483
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,11 +46,16 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = true
             allowContentAccess = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            // let the offline page (file://) reach the local RustXNG server
+            @Suppress("DEPRECATION")
+            allowUniversalAccessFromFileURLs = true
+            @Suppress("DEPRECATION")
+            allowFileAccessFromFileURLs = true
         }
 
         web.webViewClient = WebViewClient()
 
-        // Handle <input type="file"> so the gallery opens for photo picking
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest?) {
                 if (request == null) return
@@ -94,8 +106,46 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(web)
 
-        // Color Blind — live site (version query busts CDN/WebView cache)
-        web.loadUrl("https://noormohammadsiddiki4-byte.github.io/color-blind/?v=88")
+        // Start the bundled RustXNG metasearch server, then load the app.
+        startRustXNG()
+
+        // Load the offline web app from assets (no external server needed).
+        web.loadUrl("file:///android_asset/web/index.html")
+    }
+
+    /**
+     * Extract the RustXNG binary from assets to the app's private files dir,
+     * make it executable and launch it as a local metasearch server on
+     * 127.0.0.1:RXNG_PORT. The web app talks to it via the local JSON API.
+     */
+    private fun startRustXNG() {
+        try {
+            val bin = File(filesDir, "rustxng")
+            if (!bin.exists()) {
+                assets.open("rustxng").use { input ->
+                    FileOutputStream(bin).use { output -> input.copyTo(output) }
+                }
+            }
+            bin.setExecutable(true, false)
+
+            val pb = ProcessBuilder(
+                bin.absolutePath,
+                "--bind", "127.0.0.1",
+                "--port", RXNG_PORT.toString()
+            )
+            pb.directory(filesDir)
+            pb.redirectErrorStream(true)
+            rxngProc = pb.start()
+            Log.i("ColorBlind", "RustXNG started on port $RXNG_PORT")
+        } catch (e: Exception) {
+            Log.e("ColorBlind", "RustXNG failed to start", e)
+        }
+    }
+
+    override fun onDestroy() {
+        try { rxngProc?.destroy() } catch (e: Exception) {}
+        rxngProc = null
+        super.onDestroy()
     }
 
     @Deprecated("Deprecated in Java")

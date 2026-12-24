@@ -352,13 +352,20 @@
   .related{width:100%;margin-top:22px;display:none;text-align:left}
   .related.on{display:block}
   .related h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin-bottom:10px}
-  .rcard{padding:13px 2px;border-bottom:1px solid var(--line)}
+  .rcard{padding:13px 2px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
   .rcard:last-child{border-bottom:0}
+  .rcard .rbody{flex:1;min-width:0}
+  .rcard .rimg{flex:none;width:72px;height:56px;border-radius:10px;object-fit:cover;background:var(--bg2)}
   .rcard a{color:var(--c1);text-decoration:none;font-size:16.5px}
   html[data-theme="dark"] .rcard a{color:#8ab4f8}
   .rcard a:hover{text-decoration:underline}
   .rurl{color:var(--soft);font-size:12.5px;margin-top:2px}
   .rsnip{color:var(--soft);font-size:13.5px;margin-top:3px;line-height:1.55}
+  .rxbadge{
+    font-size:10.5px;font-weight:600;letter-spacing:.02em;text-transform:none;
+    color:#fff;background:linear-gradient(90deg,var(--c1),var(--c4));
+    border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle;
+  }
 
   .msg{color:var(--soft);font-size:14px;text-align:center;padding:26px 0}
   .spinner{
@@ -952,6 +959,25 @@
     }catch(e){ return { text:'', source:'', url:'' }; }
   }
 
+  // 3) RustXNG — local metasearch server bundled inside the app.
+  //    It runs on 127.0.0.1 and merges many engines (Wikipedia, DuckDuckGo,
+  //    Bing, Brave, Mojeek, ...). Falls back silently if it is not running.
+  const RXNG_BASE = 'http://127.0.0.1:29483';
+  async function rustxngSearch(term, limit){
+    try{
+      const url = RXNG_BASE + '/search?q=' + encodeURIComponent(term) +
+                  '&format=json' + (limit ? '&max_results=' + limit : '');
+      const ctrl = new AbortController();
+      const to = setTimeout(()=>ctrl.abort(), 12000);
+      const r = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(to);
+      if(!r.ok) return null;
+      const d = await r.json();
+      if(!d || !Array.isArray(d.results)) return null;
+      return d.results.filter(x=>x && x.title && x.url);
+    }catch(e){ return null; }
+  }
+
   function sourceLinks(term){
     const e = encodeURIComponent(term);
     return [
@@ -1344,10 +1370,12 @@
     relatedEl.classList.remove('on');
     relatedEl.innerHTML = '';
 
-    // fetch Wikipedia + DuckDuckGo together
-    const [wiki, ddg] = await Promise.all([ wikiAnswer(term), ddgAnswer(term) ]);
+    // fetch Wikipedia + DuckDuckGo + local RustXNG together
+    const [wiki, ddg, rxng] = await Promise.all([
+      wikiAnswer(term), ddgAnswer(term), rustxngSearch(term, 20)
+    ]);
 
-    if(!wiki && !ddg.text){
+    if(!wiki && !ddg.text && !(rxng && rxng.length)){
       articleEl.innerHTML = `<div class="msg">No clear answer found for “${term}”.<br>Try a different spelling or a broader term.</div>`;
       renderSources(term, null);
       return;
@@ -1375,6 +1403,7 @@
           <div class="afoot">
             ${wiki ? `<span class="srcbadge">Wikipedia</span>` : ''}
             ${ddg.text ? `<span class="srcbadge">DuckDuckGo</span>` : ''}
+            ${(rxng && rxng.length) ? `<span class="srcbadge">RustXNG · ${rxng.length} sources</span>` : ''}
           </div>
         </div>
       </div>
@@ -1384,7 +1413,31 @@
     `;
     renderSources(term, title);
 
-    // related Wikipedia results
+    // results from the local RustXNG metasearch engine
+    if(rxng && rxng.length){
+      const seen = {};
+      const hits = rxng.filter(h=>{
+        const k = (h.url||'').split('#')[0];
+        if(!k || seen[k]) return false;
+        seen[k]=1; return true;
+      }).slice(0, 10);
+      relatedEl.innerHTML = '<h3>More results <span class="rxbadge">via RustXNG</span></h3>' + hits.map(h=>{
+        const host = (()=>{ try{ return new URL(h.url).hostname.replace(/^www\./,''); }catch(e){ return ''; } })();
+        const img = h.thumbnail || h.img_src || '';
+        return `<div class="rcard">
+          ${img?`<img class="rimg" src="${img}" loading="lazy" alt="">`:''}
+          <div class="rbody">
+            <a href="${h.url}" target="_blank" rel="noopener">${strip(h.title)}</a>
+            <div class="rurl">${host}</div>
+            ${h.content?`<div class="rsnip">${strip(h.content).slice(0,180)}…</div>`:''}
+          </div>
+        </div>`;
+      }).join('');
+      relatedEl.classList.add('on');
+      return;
+    }
+
+    // fallback: related Wikipedia results
     try{
       const rel = await wapi({action:'query', list:'search', srsearch:term, srlimit:'6'});
       const hits = ((rel.query||{}).search||[]).filter(h => h.title !== title);
