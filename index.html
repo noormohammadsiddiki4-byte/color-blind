@@ -762,7 +762,7 @@
       return;
     }
     hlist.innerHTML =
-      `<div class="hhead"><span>Recent</span><button id="hclear">Clear</button></div>` +
+      `<div class="hhead"><span>Recent</span></div>` +
       a.slice(0, 8).map(t=>`<div class="hrow" data-t="${encodeURIComponent(t)}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
@@ -770,8 +770,6 @@
         <span class="htxt">${t.replace(/</g,'&lt;')}</span>
         <button class="hdel" title="Remove">✕</button>
       </div>`).join('');
-    const hc = document.getElementById('hclear');
-    if(hc) hc.addEventListener('click', e=>{ e.stopPropagation(); saveHist([]); renderHist(); });
     hlist.querySelectorAll('.hrow').forEach(row=>{
       row.addEventListener('click', e=>{
         if(e.target.classList.contains('hdel')) return;
