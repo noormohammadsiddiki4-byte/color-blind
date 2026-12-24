@@ -114,19 +114,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Extract the RustXNG binary from assets to the app's private files dir,
-     * make it executable and launch it as a local metasearch server on
-     * 127.0.0.1:RXNG_PORT. The web app talks to it via the local JSON API.
+     * Launch the RustXNG binary as a local metasearch server on
+     * 127.0.0.1:RXNG_PORT. The binary ships as a native library
+     * (lib/arm64-v8a/librustxng.so) so Android allows executing it
+     * directly from the app's native library directory.
      */
     private fun startRustXNG() {
         try {
-            val bin = File(filesDir, "rustxng")
+            val bin = File(applicationInfo.nativeLibraryDir, "librustxng.so")
             if (!bin.exists()) {
-                assets.open("rustxng").use { input ->
-                    FileOutputStream(bin).use { output -> input.copyTo(output) }
-                }
+                Log.e("ColorBlind", "RustXNG binary missing at ${bin.absolutePath}")
+                return
             }
-            bin.setExecutable(true, false)
 
             val pb = ProcessBuilder(
                 bin.absolutePath,

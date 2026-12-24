@@ -57,14 +57,17 @@ jobs:
         run: |
           cd rustxng-build
           export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
-          cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release --locked
+          cargo ndk -t arm64-v8a build --release --locked
 
       - name: Place RustXNG binary into app assets
         run: |
           mkdir -p app/src/main/assets
-          cp app/src/main/jniLibs/arm64-v8a/librustxng.so app/src/main/assets/rustxng
+          cp rustxng-build/target/aarch64-linux-android/release/rustxng app/src/main/assets/rustxng
           chmod +x app/src/main/assets/rustxng
-          ls -la app/src/main/assets/
+          # also ship it as a native lib so Android allows executing it
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          cp rustxng-build/target/aarch64-linux-android/release/rustxng app/src/main/jniLibs/arm64-v8a/librustxng.so
+          ls -la app/src/main/assets/ app/src/main/jniLibs/arm64-v8a/
 
       - name: Copy web app into assets (offline, no CORS)
         run: |
