@@ -15,10 +15,25 @@ android {
         versionName "1.0"
     }
 
+    signingConfigs {
+        release {
+            // populated from environment variables in CI
+            def ksPath = System.getenv("KEYSTORE_PATH")
+            if (ksPath != null) {
+                storeFile file(ksPath)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            signingConfig System.getenv("KEYSTORE_PATH") != null
+                ? signingConfigs.release
+                : signingConfigs.debug
         }
     }
     compileOptions {
