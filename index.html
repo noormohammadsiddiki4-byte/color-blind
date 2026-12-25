@@ -399,8 +399,12 @@
   /* about feature list */
   .feat{margin-top:18px;text-align:left;display:flex;flex-direction:column;gap:12px}
   .frow{display:flex;gap:12px;align-items:flex-start;font-size:13px;color:var(--soft);line-height:1.5}
+  .frow>div{flex:1;min-width:0}
   .frow span{font-size:18px;flex:none;line-height:1.2}
   .frow b{color:var(--ink);font-size:13.5px}
+  .fsub{margin:6px 0 0 2px;padding-left:16px;list-style:disc;color:var(--soft);font-size:12.5px;line-height:1.55}
+  .fsub li{margin-bottom:4px}
+  .fsub b{color:var(--ink);font-size:12.5px}
   /* profile */
   .pav{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;background:var(--bg2);border:1px solid var(--line);
        display:flex;align-items:center;justify-content:center;font-size:36px;overflow:hidden;background-size:cover;background-position:center}
@@ -615,7 +619,7 @@
           <span id="newsTitle">Today's News</span>
         </div>
         <div class="nwslang" id="newsLang">
-          <button type="button" data-lang="bn" class="active">বাংলা</button>
+          <button type="button" data-lang="bn" class="active">Bangla</button>
           <button type="button" data-lang="en">English</button>
         </div>
       </div>
@@ -655,19 +659,43 @@
       <button class="close" id="aboutClose">✕</button>
       <img src="icontr-192.png" alt="">
       <h2>Color Blind</h2>
-      <p>A clean, private search engine that digs through many trusted sources to bring you the most accurate answer for your query.</p>
+      <p>A clean, private, all-in-one assistant that helps you search, read, translate, hear and understand the world around you — right on your device.</p>
+
       <div class="feat">
-        <div class="frow"><div><b>Multi-source answers</b><br>Wikipedia &amp; DuckDuckGo combined into one clear answer.</div></div>
-        <div class="frow"><div><b>Every source, one tap</b><br>Google · Wikipedia · DuckDuckGo · Bing · Images · News.</div></div>
-        <div class="frow"><div><b>Search history</b><br>Your recent searches, saved on your device only.</div></div>
-        <div class="frow"><div><b>Light &amp; dark theme</b><br>Easy on the eyes, day or night.</div></div>
-        <div class="frow"><div><b>Private by design</b><br>No accounts, no tracking — your data never leaves your device.</div></div>
+        <div class="frow"><div><b>🔍 Multi-source search</b><br>A built-in metasearch engine (RustXNG) queries 40+ sources at once — Wikipedia, DuckDuckGo, Bing, Brave and more — and merges them into one clear answer. No external server, no API key.</div></div>
+
+        <div class="frow"><div><b>🌐 Every source, one tap</b><br>Jump straight to Google, Wikipedia, DuckDuckGo, Bing, Images or News for any query.</div></div>
+
+        <div class="frow"><div><b>📰 Live news</b><br>Today's headlines from trusted outlets (Prothom Alo, The Daily Star, Banglanews24, Jugantor, BBC) with categories and a Bangla / English switch. Bangla shows Bangla news, English shows English news.</div></div>
+
+        <div class="frow"><div><b>📷 Blind Lens</b><br>Point your camera at anything and the app reads it for you:
+          <ul class="fsub">
+            <li><b>Text (OCR)</b> — reads printed text in English and Bangla, fully offline.</li>
+            <li><b>Colours</b> — names the main colours in a photo in Bangla and English, with percentages.</li>
+            <li><b>Currency</b> — recognises Bangladeshi Taka notes by colour.</li>
+            <li><b>Plants, flowers &amp; animals</b> — identifies them and shows the Bangla name.</li>
+            <li><b>Objects &amp; QR/barcodes</b> — detects common objects and scans codes.</li>
+          </ul>
+        </div></div>
+
+        <div class="frow"><div><b>🌍 Translate</b><br>Translate between many languages with a clean, Google-style panel.</div></div>
+
+        <div class="frow"><div><b>🎤 Voice search</b><br>Speak your query instead of typing it.</div></div>
+
+        <div class="frow"><div><b>🕘 Search history</b><br>Your recent searches, saved on your device only.</div></div>
+
+        <div class="frow"><div><b>🌗 Light &amp; dark theme</b><br>Easy on the eyes, day or night.</div></div>
+
+        <div class="frow"><div><b>🔒 Private by design</b><br>No accounts, no tracking, no ads. Your searches and photos never leave your device.</div></div>
+
+        <div class="frow"><div><b>📶 Works offline</b><br>The search engine, OCR and image tools run entirely inside the app.</div></div>
       </div>
+
       <div class="moreby">
         <div class="mbtitle">More by Clio</div>
         <div class="mbrow"><b>HUSH</b> — App Lock</div>
       </div>
-      <div class="ver">Version 2.0 · Made by Clio</div>
+      <div class="ver">Version 2.1 · Made by Clio</div>
     </div>
   </div>
 
@@ -1147,13 +1175,18 @@
   // Key-less RSS -> JSON via rss2json (free tier). Bengali default, English optional.
   const NEWS_FEEDS = {
     bn: {
-      all:     ['https://www.prothomalo.com/feed',
-                'https://www.thedailystar.net/frontpage/rss.xml'],
-      sports:  ['https://www.thedailystar.net/sports/rss.xml'],
+      all:     ['https://www.prothomalo.com/stories.rss',
+                'https://www.thedailystar.net/frontpage/rss.xml',
+                'https://www.banglanews24.com/rss/rss.xml',
+                'https://www.jugantor.com/rss.xml'],
+      sports:  ['https://www.thedailystar.net/sports/rss.xml',
+                'https://www.prothomalo.com/sports.rss'],
       tech:    ['https://www.thedailystar.net/tech-startup/rss.xml'],
       business:['https://www.thedailystar.net/business/rss.xml'],
-      ent:     ['https://www.thedailystar.net/entertainment/rss.xml'],
-      bd:      ['https://www.thedailystar.net/bangladesh/rss.xml']
+      ent:     ['https://www.thedailystar.net/entertainment/rss.xml',
+                'https://www.prothomalo.com/entertainment.rss'],
+      bd:      ['https://www.thedailystar.net/bangladesh/rss.xml',
+                'https://www.prothomalo.com/bangladesh.rss']
     },
     en: {
       all:     ['https://feeds.bbci.co.uk/news/world/rss.xml'],
@@ -1165,11 +1198,12 @@
     }
   };
   const NEWS_CATS = {
-    bn: [['all','সব'],['sports','খেলা'],['tech','প্রযুক্তি'],['business','ব্যবসা'],['ent','বিনোদন'],['bd','বাংলাদেশ']],
+    bn: [['all','All'],['sports','Sports'],['tech','Tech'],['business','Business'],['ent','Entertainment'],['bd','Bangladesh']],
     en: [['all','Top'],['sports','Sport'],['tech','Tech'],['business','Business'],['ent','Entertainment'],['bd','Asia']]
   };
   const NEWS_SRC = {
-    bn: {'prothomalo.com':'প্রথম আলো','thedailystar.net':'ডেইলি স্টার'},
+    bn: {'prothomalo.com':'Prothom Alo','thedailystar.net':'The Daily Star',
+         'banglanews24.com':'Banglanews24','jugantor.com':'Jugantor'},
     en: {'bbc.co.uk':'BBC'}
   };
   let newsLangCur = 'bn';
@@ -1188,9 +1222,10 @@
     const t = Date.parse(d);
     if(isNaN(t)) return '';
     const s = Math.max(0, (Date.now()-t)/1000);
-    if(s < 3600) return Math.round(s/60) + (newsLangCur==='bn'?' মিনিট আগে':'m ago');
-    if(s < 86400) return Math.round(s/3600) + (newsLangCur==='bn'?' ঘণ্টা আগে':'h ago');
-    return Math.round(s/86400) + (newsLangCur==='bn'?' দিন আগে':'d ago');
+    if(s < 60)   return 'just now';
+    if(s < 3600) return Math.round(s/60) + 'm ago';
+    if(s < 86400) return Math.round(s/3600) + 'h ago';
+    return Math.round(s/86400) + 'd ago';
   }
 
   function renderNewsCats(){
@@ -1199,17 +1234,71 @@
     ).join('');
   }
 
+  // Key-less RSS -> JSON. Try a direct fetch first (fast, no cache, works
+  // inside the app where CORS is bypassed), then fall back to rss2json.
   async function fetchFeed(url){
-    const api = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url);
-    const r = await fetch(api);
-    const d = await r.json();
-    if(d && d.status === 'ok' && Array.isArray(d.items)) return d.items;
+    // 1) direct fetch — freshest, no third-party cache
+    try{
+      const ctrl = new AbortController();
+      const to = setTimeout(()=>ctrl.abort(), 9000);
+      const r = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(to);
+      if(r.ok){
+        const xml = await r.text();
+        const items = parseRSS(xml);
+        if(items.length) return items;
+      }
+    }catch(e){}
+    // 2) fallback proxy
+    try{
+      const api = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url) +
+                  '&count=40';
+      const r = await fetch(api);
+      const d = await r.json();
+      if(d && d.status === 'ok' && Array.isArray(d.items)) return d.items;
+    }catch(e){}
     return [];
   }
 
+  // Minimal RSS/Atom parser — pulls title, link, pubDate, image.
+  function parseRSS(xml){
+    const out = [];
+    try{
+      const doc = new DOMParser().parseFromString(xml, 'text/xml');
+      if(doc.querySelector('parsererror')) return [];
+      const nodes = doc.querySelectorAll('item, entry');
+      nodes.forEach(n=>{
+        const pick = sel => { const e = n.querySelector(sel); return e ? (e.textContent||'').trim() : ''; };
+        let link = pick('link');
+        if(!link){
+          const le = n.querySelector('link[href]');
+          if(le) link = le.getAttribute('href') || '';
+        }
+        let img = '';
+        const enc = n.querySelector('enclosure');
+        if(enc && /^https?:/.test(enc.getAttribute('url')||'')) img = enc.getAttribute('url');
+        if(!img){
+          const mc = n.getElementsByTagName('media:content')[0] || n.getElementsByTagName('media:thumbnail')[0];
+          if(mc && mc.getAttribute && /^https?:/.test(mc.getAttribute('url')||'')) img = mc.getAttribute('url');
+        }
+        if(!img){
+          const desc = pick('description') || pick('content') || pick('summary');
+          const m = desc.match(/<img[^>]+src=["']([^"']+)["']/i);
+          if(m) img = m[1];
+        }
+        out.push({
+          title: pick('title'),
+          link,
+          pubDate: pick('pubDate') || pick('published') || pick('updated') || pick('dc:date'),
+          thumbnail: img
+        });
+      });
+    }catch(e){}
+    return out;
+  }
+
   async function loadNews(){
-    newsList.innerHTML = '<div class="nwsmsg"><div class="spinner"></div>' +
-      (newsLangCur==='bn'?'খবর আনা হচ্ছে…':'Loading news…') + '</div>';
+    newsList.innerHTML = '<div class="nwsmsg"><div class="spinner"></div>Loading news…</div>';
     const feeds = (NEWS_FEEDS[newsLangCur] && NEWS_FEEDS[newsLangCur][newsCatCur]) || [];
     let items = [];
     try{
@@ -1227,9 +1316,7 @@
     items = items.slice(0, 30);
 
     if(!items.length){
-      newsList.innerHTML = '<div class="nwsmsg">' +
-        (newsLangCur==='bn'?'এখন খবর আনা যাচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'
-                            :'Could not load news right now. Check your internet and try again.') + '</div>';
+      newsList.innerHTML = '<div class="nwsmsg">Could not load news right now. Check your internet and try again.</div>';
       return;
     }
     newsList.innerHTML = items.map(it=>{
@@ -1268,7 +1355,7 @@
     newsLangCur = b.dataset.lang;
     newsCatCur  = 'all';
     [...newsLang.querySelectorAll('button')].forEach(x=>x.classList.toggle('active', x===b));
-    newsTitle.textContent = newsLangCur==='bn' ? 'আজকের খবর' : "Today's News";
+    newsTitle.textContent = 'Today\'s News';
     renderNewsCats();
     loadNews();
   });
