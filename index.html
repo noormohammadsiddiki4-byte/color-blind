@@ -366,6 +366,31 @@
     color:#fff;background:linear-gradient(90deg,var(--c1),var(--c4));
     border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle;
   }
+  .rxbadge-btn{
+    border:0;cursor:pointer;font-family:inherit;font-size:11px;
+    padding:4px 12px;transition:.15s;
+  }
+  .rxbadge-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+  /* all-sources view */
+  .allsrc{text-align:left}
+  .allsrc-head{position:relative;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .allsrc-title{font-size:19px;font-weight:700;color:var(--ink)}
+  .allsrc-sub{color:var(--soft);font-size:12.5px;margin-top:3px}
+  .allsrc-back{
+    position:absolute;top:0;right:0;border:1px solid var(--line);background:var(--bg2);
+    color:var(--soft);font-family:inherit;font-size:12.5px;border-radius:8px;
+    padding:6px 11px;cursor:pointer;transition:.15s;
+  }
+  .allsrc-back:hover{border-color:var(--c1);color:var(--c1)}
+  .allsrc-group{margin-bottom:18px}
+  .allsrc-host{
+    font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);
+    font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:7px;
+  }
+  .allsrc-count{
+    background:var(--bg2);border:1px solid var(--line);border-radius:999px;
+    font-size:10.5px;padding:1px 7px;color:var(--soft);
+  }
 
   .msg{color:var(--soft);font-size:14px;text-align:center;padding:26px 0}
   .spinner{
@@ -672,8 +697,8 @@
         <div class="frow"><div><b>📷 Blind Lens</b><br>Point your camera at anything and the app reads it for you:
           <ul class="fsub">
             <li><b>Text (OCR)</b> — reads printed text in English and Bangla, fully offline.</li>
-            <li><b>Colours</b> — names the main colours in a photo in Bangla and English, with percentages.</li>
-            <li><b>Currency</b> — recognises Bangladeshi Taka notes by colour.</li>
+            <li><b>Colors</b> — names the main colors in a photo in Bangla and English, with percentages.</li>
+            <li><b>Currency</b> — recognizes Bangladeshi Taka notes by color.</li>
             <li><b>Plants, flowers &amp; animals</b> — identifies them and shows the Bangla name.</li>
             <li><b>Objects &amp; QR/barcodes</b> — detects common objects and scans codes.</li>
           </ul>
@@ -689,7 +714,7 @@
 
         <div class="frow"><div><b>🔒 Private by design</b><br>No accounts, no tracking, no ads. Your searches and photos never leave your device.</div></div>
 
-        <div class="frow"><div><b>📶 Works offline</b><br>The search engine, text reading and image tools run entirely inside the app.</div></div>
+        <div class="frow"><div><b>📶 Works offline</b><br>The search engine, text reading and image tools run entirely inside the app. Search still works even if the built-in engine is unavailable, thanks to the other sources.</div></div>
       </div>
 
       <div class="moreby">
@@ -1473,7 +1498,7 @@
 
     // fetch Wikipedia + DuckDuckGo + local RustXNG together
     const [wiki, ddg, rxng] = await Promise.all([
-      wikiAnswer(term), ddgAnswer(term), rustxngSearch(term, 30)
+      wikiAnswer(term), ddgAnswer(term), rustxngSearch(term, 60)
     ]);
 
     if(!wiki && !ddg.text && !(rxng && rxng.length)){
@@ -1490,7 +1515,7 @@
     let body = '';
     if(paras.length){
       // keep the summary short — the full article is one tap away
-      body += paras.slice(0, 3).map((t,i)=>`<p class="${i===0?'lead':''}">${t}</p>`).join('');
+      body += paras.slice(0, 2).map((t,i)=>`<p class="${i===0?'lead':''}">${t}</p>`).join('');
     }
     if(ddg.text && (!paras.length || ddg.text.length > 40)){
       body += `<p><strong>Quick answer:</strong> ${ddg.text}${ddg.source?` <span style="color:var(--soft)">— ${ddg.source}</span>`:''}</p>`;
@@ -1518,19 +1543,29 @@
     // results from the local RustXNG metasearch engine
     if(rxng && rxng.length){
       const seen = {};
-      const hits = rxng.filter(h=>{
+      const allHits = rxng.filter(h=>{
         const u = (h.url||'').split('#')[0];
         if(!u || seen[u]) return false;
         seen[u]=1; return true;
-      })
+      });
+      // keep the full set for the "all sources" view
+      window._rxngAll = allHits;
+      window._rxngTerm = term;
       // prefer a variety of sources: drop Wikipedia duplicates (the article
       // above already covers it) so other engines get their turn
-      .filter(h=>{
-        try{ return new URL(h.url).hostname.replace(/^www\./,'') !== 'en.wikipedia.org'; }
-        catch(e){ return true; }
-      })
-      .slice(0, 10);
-      relatedEl.innerHTML = '<h3>More results <span class="rxbadge">via RustXNG</span></h3>' + hits.map(h=>{
+      const hits = allHits
+        .filter(h=>{
+          try{ return new URL(h.url).hostname.replace(/^www\./,'') !== 'en.wikipedia.org'; }
+          catch(e){ return true; }
+        })
+        .slice(0, 10);
+      const total = allHits.length;
+      relatedEl.innerHTML =
+        `<h3>More results
+           <button type="button" class="rxbadge rxbadge-btn" id="rxngAllBtn">
+             RustXNG · ${total} sources →
+           </button>
+         </h3>` + hits.map(h=>{
         const host = (()=>{ try{ return new URL(h.url).hostname.replace(/^www\./,''); }catch(e){ return ''; } })();
         const img = h.thumbnail || h.img_src || '';
         return `<div class="rcard">
@@ -1543,6 +1578,8 @@
         </div>`;
       }).join('');
       relatedEl.classList.add('on');
+      const btn = document.getElementById('rxngAllBtn');
+      if(btn) btn.addEventListener('click', ()=> showAllSources(term));
       return;
     }
 
@@ -1568,6 +1605,51 @@
     box.innerHTML = `<h4>Search this on other sources</h4><div class="srclist">` +
       sourceLinks(term).map(s=>`<a class="srclink" href="${s.url}" target="_blank" rel="noopener"><span class="dot" style="background:${s.color}"></span>${s.name}</a>`).join('') +
       `</div>`;
+  }
+
+  // Show every result RustXNG returned, grouped by source engine.
+  function showAllSources(term){
+    const all = window._rxngAll || [];
+    if(!all.length) return;
+    // group by hostname
+    const groups = {};
+    all.forEach(h=>{
+      let host = '';
+      try{ host = new URL(h.url).hostname.replace(/^www\./,''); }catch(e){ host = h.engine || 'other'; }
+      if(!groups[host]) groups[host] = [];
+      groups[host].push(h);
+    });
+    const hosts = Object.keys(groups).sort((a,b)=> groups[b].length - groups[a].length);
+
+    let html = `<div class="allsrc">
+      <div class="allsrc-head">
+        <div class="allsrc-title">All sources</div>
+        <div class="allsrc-sub">${all.length} results from ${hosts.length} sources for “${strip(term)}”</div>
+        <button type="button" class="allsrc-back" id="allsrcBack">← Back</button>
+      </div>`;
+
+    hosts.forEach(host=>{
+      const items = groups[host];
+      html += `<div class="allsrc-group">
+        <div class="allsrc-host">${host} <span class="allsrc-count">${items.length}</span></div>` +
+        items.map(h=>{
+          const img = h.thumbnail || h.img_src || '';
+          return `<div class="rcard">
+            ${img?`<img class="rimg" src="${img}" loading="lazy" alt="">`:''}
+            <div class="rbody">
+              <a href="${h.url}" target="_blank" rel="noopener">${strip(h.title)}</a>
+              ${h.content?`<div class="rsnip">${strip(h.content).slice(0,200)}…</div>`:''}
+            </div>
+          </div>`;
+        }).join('') + `</div>`;
+    });
+    html += `</div>`;
+
+    articleEl.innerHTML = html;
+    articleEl.classList.add('on');
+    relatedEl.classList.remove('on');
+    const back = document.getElementById('allsrcBack');
+    if(back) back.addEventListener('click', ()=> doSearch(term));
   }
 
   f.addEventListener('submit', e=>{
@@ -1799,7 +1881,7 @@
     const qr = await scanQR(img);
 
     // Colours (fast, pure canvas)
-    lensBusy('Reading colours…');
+    lensBusy('Reading colors…');
     const cols = dominantColours(img, 5);
 
     // Currency (heuristic on colours)
@@ -1825,7 +1907,7 @@
     }
 
     if(cols.length){
-      html += `<div class="lcard"><h4>Colours</h4><div class="lcols">` +
+      html += `<div class="lcard"><h4>Colors</h4><div class="lcols">` +
         cols.map(c=>`<div class="lcol">
           <span class="lswatch" style="background:rgb(${c.r},${c.g},${c.b})"></span>
           <span class="lcolname">${c.bn} <em>${c.en}</em></span>
@@ -1836,7 +1918,7 @@
     if(cur){
       html += `<div class="lcard"><h4>Currency</h4>
         <div class="lobj"><span>${cur.value} <em>(${cur.en})</em></span><span class="lpct">${cur.conf}%</span></div>
-        <div class="lhintsm">Colour-based guess. For an exact amount, hold the note flat and well-lit.</div>
+        <div class="lhintsm">Color-based guess. For an exact amount, hold the note flat and well-lit.</div>
       </div>`;
     }
 
