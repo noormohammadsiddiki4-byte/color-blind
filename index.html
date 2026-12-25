@@ -123,7 +123,7 @@
   .clr:hover{color:var(--ink)}
   .box.hastext .clr{display:block}
 
-  /* ---- Full-screen search screen (Google-style) ---- */
+  /* ---- Full-screen search screen ---- */
   .hist{
     position:fixed;inset:0;z-index:30;background:var(--bg);
     display:none;flex-direction:column;padding:0 20px;overflow-y:auto;
@@ -175,7 +175,7 @@
   .hrow .hdel:hover{color:var(--c2)}
   .hempty{color:var(--soft);font-size:13.5px;text-align:center;padding:26px 0}
 
-  /* ---- Quick chips under the search bar (Google-style) ---- */
+  /* ---- Quick chips under the search bar ---- */
   .chips{
     display:flex;gap:10px;margin-top:18px;
     width:100%;max-width:584px;
@@ -384,6 +384,7 @@
   .mbox{
     background:var(--card);border:1px solid var(--line);border-radius:16px;
     max-width:400px;width:100%;padding:28px;text-align:center;position:relative;
+    max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
   }
   .mbox img{width:72px;height:72px;margin-bottom:14px}
   .mbox h2{font-size:20px;margin-bottom:8px}
@@ -662,9 +663,9 @@
       <p>A clean, private, all-in-one assistant that helps you search, read, translate, hear and understand the world around you — right on your device.</p>
 
       <div class="feat">
-        <div class="frow"><div><b>🔍 Multi-source search</b><br>A built-in metasearch engine (RustXNG) queries 40+ sources at once — Wikipedia, DuckDuckGo, Bing, Brave and more — and merges them into one clear answer. No external server, no API key.</div></div>
+        <div class="frow"><div><b>🔍 Multi-source search</b><br>Searches many trusted sources at once — Wikipedia, DuckDuckGo, Bing, Brave and more — and brings the results together in one clear answer. No external server and no API key needed.</div></div>
 
-        <div class="frow"><div><b>🌐 Every source, one tap</b><br>Jump straight to Google, Wikipedia, DuckDuckGo, Bing, Images or News for any query.</div></div>
+        <div class="frow"><div><b>🌐 Every source, one tap</b><br>Open any query on Wikipedia, DuckDuckGo, Bing, Images or News with a single tap.</div></div>
 
         <div class="frow"><div><b>📰 Live news</b><br>Today's headlines from trusted outlets (Prothom Alo, The Daily Star, Banglanews24, Jugantor, BBC) with categories and a Bangla / English switch. Bangla shows Bangla news, English shows English news.</div></div>
 
@@ -678,7 +679,7 @@
           </ul>
         </div></div>
 
-        <div class="frow"><div><b>🌍 Translate</b><br>Translate between many languages with a clean, Google-style panel.</div></div>
+        <div class="frow"><div><b>🌍 Translate</b><br>Translate between many languages in a simple, clear panel.</div></div>
 
         <div class="frow"><div><b>🎤 Voice search</b><br>Speak your query instead of typing it.</div></div>
 
@@ -688,7 +689,7 @@
 
         <div class="frow"><div><b>🔒 Private by design</b><br>No accounts, no tracking, no ads. Your searches and photos never leave your device.</div></div>
 
-        <div class="frow"><div><b>📶 Works offline</b><br>The search engine, OCR and image tools run entirely inside the app.</div></div>
+        <div class="frow"><div><b>📶 Works offline</b><br>The search engine, text reading and image tools run entirely inside the app.</div></div>
       </div>
 
       <div class="moreby">
@@ -1031,7 +1032,7 @@
     ];
   }
 
-  /* ================= Translate (Google-style chip) ================= */
+  /* ================= Translate ================= */
   const TR_LANGS = [
     ['auto','Auto Detect'],['bn','Bengali'],['en','English'],['ar','Arabic'],['hi','Hindi'],
     ['ur','Urdu'],['fa','Persian'],['fr','French'],['es','Spanish'],['de','German'],
@@ -1472,7 +1473,7 @@
 
     // fetch Wikipedia + DuckDuckGo + local RustXNG together
     const [wiki, ddg, rxng] = await Promise.all([
-      wikiAnswer(term), ddgAnswer(term), rustxngSearch(term, 20)
+      wikiAnswer(term), ddgAnswer(term), rustxngSearch(term, 30)
     ]);
 
     if(!wiki && !ddg.text && !(rxng && rxng.length)){
@@ -1488,7 +1489,8 @@
 
     let body = '';
     if(paras.length){
-      body += paras.map((t,i)=>`<p class="${i===0?'lead':''}">${t}</p>`).join('');
+      // keep the summary short — the full article is one tap away
+      body += paras.slice(0, 3).map((t,i)=>`<p class="${i===0?'lead':''}">${t}</p>`).join('');
     }
     if(ddg.text && (!paras.length || ddg.text.length > 40)){
       body += `<p><strong>Quick answer:</strong> ${ddg.text}${ddg.source?` <span style="color:var(--soft)">— ${ddg.source}</span>`:''}</p>`;
@@ -1517,10 +1519,17 @@
     if(rxng && rxng.length){
       const seen = {};
       const hits = rxng.filter(h=>{
-        const k = (h.url||'').split('#')[0];
-        if(!k || seen[k]) return false;
-        seen[k]=1; return true;
-      }).slice(0, 10);
+        const u = (h.url||'').split('#')[0];
+        if(!u || seen[u]) return false;
+        seen[u]=1; return true;
+      })
+      // prefer a variety of sources: drop Wikipedia duplicates (the article
+      // above already covers it) so other engines get their turn
+      .filter(h=>{
+        try{ return new URL(h.url).hostname.replace(/^www\./,'') !== 'en.wikipedia.org'; }
+        catch(e){ return true; }
+      })
+      .slice(0, 10);
       relatedEl.innerHTML = '<h3>More results <span class="rxbadge">via RustXNG</span></h3>' + hits.map(h=>{
         const host = (()=>{ try{ return new URL(h.url).hostname.replace(/^www\./,''); }catch(e){ return ''; } })();
         const img = h.thumbnail || h.img_src || '';
