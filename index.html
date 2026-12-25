@@ -463,6 +463,19 @@
   .lobj .lpct{color:var(--soft)}
   .lact{display:inline-block;margin-top:8px;color:var(--c1);font-size:13px;cursor:pointer;text-decoration:none}
   html[data-theme="dark"] .lact{color:#8ab4f8}
+  .lhintsm{color:var(--soft);font-size:11.5px;line-height:1.5;margin-top:7px}
+  .lcols{display:flex;flex-direction:column;gap:7px}
+  .lcol{display:flex;align-items:center;gap:10px;font-size:13.5px}
+  .lswatch{width:22px;height:22px;border-radius:7px;border:1px solid var(--line);flex:none}
+  .lcol .lcolname{flex:1}
+  .lcol .lcolname em{color:var(--soft);font-style:normal;font-size:12px}
+  .lcol .lpct{color:var(--soft);font-size:12.5px}
+  .lobj em{color:var(--soft);font-style:normal;font-size:12px}
+  .lcat{font-size:10.5px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:4px;color:#fff}
+  .lcat-animal{background:#e8590c}
+  .lcat-flower{background:#d6336c}
+  .lcat-plant{background:#2f9e44}
+  .lcat-other{background:#868e96}
   .lbusy{color:var(--soft);font-size:13.5px;text-align:center;padding:10px 0;display:flex;align-items:center;justify-content:center;gap:9px}
   .lbusy .sp{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--c1);animation:spin .7s linear infinite}
 
@@ -1521,14 +1534,14 @@
     });
   }
 
-  // ---- 2) OCR via Tesseract.js ----
+  // ---- 2) OCR via Tesseract.js (English + Bengali, fully offline) ----
   async function readText(dataUrl){
     if(typeof Tesseract === 'undefined') return '';
     try{
-      const { data } = await Tesseract.recognize(dataUrl, 'eng', {
+      const { data } = await Tesseract.recognize(dataUrl, 'eng+ben', {
         workerPath: 'libs/tesseract-worker.min.js',
         corePath: 'libs/tesseract-core.wasm.js',
-        langPath: 'https://tessdata.projectnaptha.com/4.0.0'
+        langPath: 'libs'
       });
       return (data && data.text) ? data.text.trim() : '';
     }catch(e){ return ''; }
@@ -1545,6 +1558,140 @@
     }catch(e){ return []; }
   }
 
+  // Bengali names + category (plant / flower / animal / other) for common
+  // MobileNet labels. Anything not listed falls back to its English name.
+  const BN_LABELS = {
+    // animals
+    'dog':'কুকুর','puppy':'কুকুরছানা','cat':'বিড়াল','kitten':'বিড়ালছানা',
+    'bird':'পাখি','hen':'মুরগি','cock':'মুরগা','rooster':'মুরগা','duck':'হাঁস',
+    'goat':'ছাগল','sheep':'ভেড়া','cow':'গরু','ox':'ষাঁড়','horse':'ঘোড়া',
+    'elephant':'হাতি','tiger':'বাঘ','lion':'সিংহ','monkey':'বানর','bear':'ভালুক',
+    'rabbit':'খরগোশ','fish':'মাছ','snake':'সাপ','frog':'ব্যাঙ','turtle':'কাছিম',
+    'butterfly':'প্রজাপতি','bee':'মৌমাছি','spider':'মাকড়সা','ant':'পিঁপড়া',
+    'insect':'পোকা','squirrel':'কাঠবিড়ালি','deer':'হরিণ','camel':'উট',
+    // plants / flowers
+    'flower':'ফুল','rose':'গোলাপ','sunflower':'সূর্যমুখী','tulip':'টিউলিপ',
+    'daisy':'ডেইজি','orchid':'অর্কিড','lily':'লিলি','lotus':'পদ্ম',
+    'tree':'গাছ','leaf':'পাতা','plant':'গাছপালা','grass':'ঘাস','herb':'ভেষজ',
+    'vegetable':'সবজি','fruit':'ফল','mushroom':'মাশরুম','cactus':'ক্যাকটাস',
+    'palm':'তালগাছ','oak':'ওক গাছ','pine':'পাইন গাছ','bamboo':'বাঁশ',
+    // common objects / people
+    'person':'মানুষ','man':'পুরুষ','woman':'নারী','boy':'ছেলে','girl':'মেয়ে',
+    'car':'গাড়ি','bus':'বাস','bicycle':'সাইকেল','motorcycle':'মোটরসাইকেল',
+    'bottle':'বোতল','cup':'কাপ','book':'বই','phone':'ফোন','laptop':'ল্যাপটপ',
+    'chair':'চেয়ার','table':'টেবিল','clock':'ঘড়ি','bag':'ব্যাগ','shoe':'জুতা'
+  };
+  const ANIMAL_WORDS = ['dog','cat','bird','hen','cock','rooster','duck','goat','sheep','cow','ox','horse','elephant','tiger','lion','monkey','bear','rabbit','fish','snake','frog','turtle','butterfly','bee','spider','ant','insect','squirrel','deer','camel','puppy','kitten','animal','penguin','owl','eagle','parrot','crow','pigeon','crab','shark','whale','dolphin','zebra','giraffe','leopard','fox','wolf','mouse','rat','pig','donkey'];
+  const PLANT_WORDS = ['flower','rose','sunflower','tulip','daisy','orchid','lily','lotus','tree','leaf','plant','grass','herb','vegetable','fruit','mushroom','cactus','palm','oak','pine','bamboo','daisy','violet','poppy','dandelion','fern','moss','seed','root','branch','blossom','petal'];
+  const FLOWER_WORDS = ['flower','rose','sunflower','tulip','daisy','orchid','lily','lotus','violet','poppy','dandelion','blossom','petal','jasmine','marigold','hibiscus'];
+
+  function categoryOf(label){
+    const l = (label||'').toLowerCase();
+    const words = l.split(/[,\s]+/);
+    const has = arr => arr.some(w => words.includes(w) || l.includes(w));
+    if(has(FLOWER_WORDS)) return {cat:'flower', bn:'ফুল'};
+    if(has(ANIMAL_WORDS)) return {cat:'animal', bn:'প্রাণী'};
+    if(has(PLANT_WORDS))  return {cat:'plant',  bn:'গাছ/উদ্ভিদ'};
+    return {cat:'other', bn:'বস্তু'};
+  }
+  function bnName(label){
+    const l = (label||'').toLowerCase();
+    const words = l.split(/[,\s]+/);
+    for(const w of words){ if(BN_LABELS[w]) return BN_LABELS[w]; }
+    for(const key in BN_LABELS){
+      if(l.includes(key)) return BN_LABELS[key];
+    }
+    return '';
+  }
+
+  // ---- 4) Dominant colour detection (pure canvas, no model) ----
+  function rgbToName(r, g, b){
+    const max = Math.max(r,g,b), min = Math.min(r,g,b);
+    const d = max - min;
+    let h = 0;
+    if(d !== 0){
+      if(max === r)      h = ((g-b)/d) % 6;
+      else if(max === g) h = (b-r)/d + 2;
+      else               h = (r-g)/d + 4;
+      h = Math.round(h * 60); if(h < 0) h += 360;
+    }
+    const l = (max + min) / 2 / 255;   // 0..1
+    const s = d === 0 ? 0 : d / (255 - Math.abs(2*(max+min)/2 - 255));
+    // near-white / near-black / grey
+    if(l > 0.93) return { bn:'সাদা', en:'White' };
+    if(l < 0.08) return { bn:'কালো', en:'Black' };
+    if(s < 0.10) return { bn:'ধূসর', en:'Grey' };
+    const BANDS = [
+      [15,  {bn:'লাল',      en:'Red'}],
+      [40,  {bn:'কমলা',     en:'Orange'}],
+      [70,  {bn:'হলুদ',     en:'Yellow'}],
+      [160, {bn:'সবুজ',     en:'Green'}],
+      [200, {bn:'সায়ান',   en:'Cyan'}],
+      [255, {bn:'নীল',      en:'Blue'}],
+      [290, {bn:'বেগুনি',   en:'Purple'}],
+      [330, {bn:'গোলাপি',   en:'Pink'}],
+      [360, {bn:'লাল',      en:'Red'}]
+    ];
+    for(const [lim, name] of BANDS){ if(h < lim) return name; }
+    return { bn:'লাল', en:'Red' };
+  }
+
+  function dominantColours(img, k){
+    k = k || 5;
+    const cv = document.createElement('canvas');
+    const w = 120, h = Math.max(1, Math.round((img.naturalHeight||img.height) * 120 / (img.naturalWidth||img.width)));
+    cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d');
+    cx.drawImage(img, 0, 0, w, h);
+    const d = cx.getImageData(0, 0, w, h).data;
+    // quantise into buckets of 32 per channel
+    const buckets = {};
+    for(let i=0;i<d.length;i+=4){
+      const r=d[i], g=d[i+1], b=d[i+2], a=d[i+3];
+      if(a < 128) continue;
+      const key = ((r>>5)<<10) | ((g>>5)<<5) | (b>>5);
+      if(!buckets[key]) buckets[key] = {r:0,g:0,b:0,n:0};
+      const bkt = buckets[key];
+      bkt.r += r; bkt.g += g; bkt.b += b; bkt.n++;
+    }
+    const arr = Object.values(buckets).sort((x,y)=>y.n-x.n);
+    const total = arr.reduce((s,x)=>s+x.n,0) || 1;
+    return arr.slice(0,k).map(x=>{
+      const r=Math.round(x.r/x.n), g=Math.round(x.g/x.n), b=Math.round(x.b/x.n);
+      const nm = rgbToName(r,g,b);
+      return { r, g, b, pct: Math.round(x.n*100/total), bn: nm.bn, en: nm.en };
+    });
+  }
+
+  // ---- 5) Currency recognition (BDT notes + coins, colour/size heuristics) ----
+  function detectCurrency(img){
+    const cols = dominantColours(img, 6);
+    if(!cols.length) return null;
+    const top = cols[0];
+    const {r,g,b} = top;
+    // rough colour signatures of Bangladeshi taka notes
+    const notes = [
+      {v:'২ টাকা',  en:'2 Taka',  rgb:[210,120,140]},
+      {v:'৫ টাকা',  en:'5 Taka',  rgb:[200,170,120]},
+      {v:'১০ টাকা', en:'10 Taka', rgb:[180,120,150]},
+      {v:'২০ টাকা', en:'20 Taka', rgb:[200,150,110]},
+      {v:'৫০ টাকা', en:'50 Taka', rgb:[170,140,190]},
+      {v:'১০০ টাকা',en:'100 Taka',rgb:[150,110,180]},
+      {v:'২০০ টাকা',en:'200 Taka',rgb:[210,160,120]},
+      {v:'৫০০ টাকা',en:'500 Taka',rgb:[130,150,190]},
+      {v:'১০০০ টাকা',en:'1000 Taka',rgb:[120,160,170]}
+    ];
+    let best=null, bestD=1e9;
+    for(const n of notes){
+      const dr=r-n.rgb[0], dg=g-n.rgb[1], db=b-n.rgb[2];
+      const dist = dr*dr+dg*dg+db*db;
+      if(dist<bestD){ bestD=dist; best=n; }
+    }
+    if(!best) return null;
+    const conf = Math.max(0, Math.round(100 - Math.sqrt(bestD)/4.42));
+    return { value: best.v, en: best.en, conf };
+  }
+
   lensRun.addEventListener('click', async ()=>{
     if(!lensDataUrl) return;
     lensRun.disabled = true;
@@ -1555,11 +1702,18 @@
     lensBusy('Scanning for codes…');
     const qr = await scanQR(img);
 
+    // Colours (fast, pure canvas)
+    lensBusy('Reading colours…');
+    const cols = dominantColours(img, 5);
+
+    // Currency (heuristic on colours)
+    const cur = detectCurrency(img);
+
     // Objects
     lensBusy('Recognizing objects…');
     const objs = await classify(img);
 
-    // OCR (slowest)
+    // OCR (slowest) — English + Bengali
     lensBusy('Reading text…');
     const text = await readText(lensDataUrl);
 
@@ -1574,9 +1728,32 @@
       </div>`;
     }
 
+    if(cols.length){
+      html += `<div class="lcard"><h4>Colours</h4><div class="lcols">` +
+        cols.map(c=>`<div class="lcol">
+          <span class="lswatch" style="background:rgb(${c.r},${c.g},${c.b})"></span>
+          <span class="lcolname">${c.bn} <em>${c.en}</em></span>
+          <span class="lpct">${c.pct}%</span>
+        </div>`).join('') + `</div></div>`;
+    }
+
+    if(cur){
+      html += `<div class="lcard"><h4>Currency</h4>
+        <div class="lobj"><span>${cur.value} <em>(${cur.en})</em></span><span class="lpct">${cur.conf}%</span></div>
+        <div class="lhintsm">Colour-based guess. For an exact amount, hold the note flat and well-lit.</div>
+      </div>`;
+    }
+
     if(objs.length){
-      html += `<div class="lcard"><h4>Objects</h4>` +
-        objs.map(o=>`<div class="lobj"><span>${o.className}</span><span class="lpct">${Math.round(o.probability*100)}%</span></div>`).join('') +
+      html += `<div class="lcard"><h4>Objects · গাছ / ফুল / প্রাণী</h4>` +
+        objs.map(o=>{
+          const bn = bnName(o.className);
+          const cat = categoryOf(o.className);
+          return `<div class="lobj">
+            <span>${bn ? bn + ' ' : ''}<em>(${o.className})</em> <span class="lcat lcat-${cat.cat}">${cat.bn}</span></span>
+            <span class="lpct">${Math.round(o.probability*100)}%</span>
+          </div>`;
+        }).join('') +
         `<a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(objs[0].className)}" target="_blank" rel="noopener">Search "${objs[0].className}" →</a>` +
       `</div>`;
     }
