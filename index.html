@@ -517,6 +517,14 @@
   }
   footer .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 </style>
+<style>
+  .trcopy.trspeak{right:48px}
+  .trout{padding-right:88px}
+  .rcard.rx-hide{display:none}
+  #rxMore{display:block;margin:12px auto}
+  a.visited{color:#a970d6!important}
+  a.visited::after{content:" ✓ Visited";font-size:.75em;opacity:.8}
+</style>
 </head>
 <body>
 
@@ -622,6 +630,11 @@
       </div>
       <textarea class="trbox" id="trIn" placeholder="Type or paste text to translate…"></textarea>
       <div class="trout empty" id="trOut"><span id="trText">Translation will appear here…</span>
+        <button type="button" class="trcopy trspeak" id="trSpeak" title="Listen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>
+          </svg>
+        </button>
         <button type="button" class="trcopy" id="trCopy" title="Copy translation">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="11" height="11" rx="2"/>
@@ -1030,10 +1043,10 @@
   //    It runs on 127.0.0.1 and merges many engines (Wikipedia, DuckDuckGo,
   //    Bing, Brave, Mojeek, ...). Falls back silently if it is not running.
   const RXNG_BASE = 'http://127.0.0.1:29483';
-  async function rustxngSearch(term, limit){
+  async function rustxngSearch(term, limit, page){
     try{
       const url = RXNG_BASE + '/search?q=' + encodeURIComponent(term) +
-                  '&format=json' + (limit ? '&max_results=' + limit : '');
+                  '&format=json' + (limit ? '&max_results=' + limit : '') + (page ? '&pageno=' + page : '');
       const ctrl = new AbortController();
       const to = setTimeout(()=>ctrl.abort(), 12000);
       const r = await fetch(url, { signal: ctrl.signal });
@@ -1085,6 +1098,7 @@
     trText.textContent = txt;
     trOut.classList.toggle('empty', !!empty);
     trCopy.classList.toggle('show', !empty);
+    document.getElementById('trSpeak').classList.toggle('show', !empty);
     trCopy.classList.remove('done');
   }
 
@@ -1152,6 +1166,7 @@
     trGo.textContent = 'Translating…';
     setTrText('…', false);
     trCopy.classList.remove('show');
+    document.getElementById('trSpeak').classList.remove('show');
     const res = await translateText(text, trFrom.value, trTo.value);
     trGo.disabled = false;
     trGo.textContent = old;
@@ -1498,7 +1513,9 @@
 
     // fetch Wikipedia + DuckDuckGo + local RustXNG together
     const [wiki, ddg, rxng] = await Promise.all([
-      wikiAnswer(term), ddgAnswer(term), rustxngSearch(term, 60)
+      wikiAnswer(term), ddgAnswer(term),
+      Promise.all([1,2,3].map(n=>rustxngSearch(term, 60, n)))
+        .then(p=>p.some(Boolean) ? p.flatMap(x=>x || []) : null)
     ]);
 
     if(!wiki && !ddg.text && !(rxng && rxng.length)){
@@ -1557,8 +1574,7 @@
         .filter(h=>{
           try{ return new URL(h.url).hostname.replace(/^www\./,'') !== 'en.wikipedia.org'; }
           catch(e){ return true; }
-        })
-        .slice(0, 10);
+        });
       const total = allHits.length;
       relatedEl.innerHTML =
         `<h3>More results
@@ -1576,7 +1592,8 @@
             ${h.content?`<div class="rsnip">${strip(h.content).slice(0,180)}…</div>`:''}
           </div>
         </div>`;
-      }).join('');
+      }).map((c,i)=> i < 20 ? c : c.replace('class="rcard"', 'class="rcard rx-hide"')).join('')
+        + (hits.length > 20 ? '<button type="button" class="rxbadge rxbadge-btn" id="rxMore">Show more results</button>' : '');
       relatedEl.classList.add('on');
       const btn = document.getElementById('rxngAllBtn');
       if(btn) btn.addEventListener('click', ()=> showAllSources(term));
@@ -1585,7 +1602,7 @@
 
     // fallback: related Wikipedia results
     try{
-      const rel = await wapi({action:'query', list:'search', srsearch:term, srlimit:'6'});
+      const rel = await wapi({action:'query', list:'search', srsearch:term, srlimit:'20'});
       const hits = ((rel.query||{}).search||[]).filter(h => h.title !== title);
       if(hits.length){
         relatedEl.innerHTML = '<h3>More results</h3>' + hits.map(h=>`
@@ -1657,6 +1674,77 @@
     const term = q.value.trim();
     if(term) doSearch(term);
   });
+
+  /* ---- Listen (American accent for English) ---- */
+  const trSpeak = document.getElementById('trSpeak');
+  trSpeak.addEventListener('click', ()=>{
+    const text = trText.textContent || '';
+    const to = document.getElementById('trTo').value;
+    const lang = to === 'en' ? 'en-US' : to === 'bn' ? 'bn-BD' : to;
+    if(!text) return;
+    if(window.AndroidTTS){ AndroidTTS.speak(text, lang); return; }
+    if(window.speechSynthesis){
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = lang;
+      speechSynthesis.speak(u);
+    }
+  });
+
+  /* ---- Visited marks, show more, return to results ---- */
+  const VK = 'cb_visited', RK = 'cb_return';
+  const getVisited = ()=>{ try{ return JSON.parse(localStorage.getItem(VK) || '[]'); }catch(e){ return []; } };
+  function markVisited(){
+    const seen = new Set(getVisited());
+    document.querySelectorAll('.rcard a[href], .afoot a[href], .srclink').forEach(a=>{
+      if(seen.has(a.href)) a.classList.add('visited');
+    });
+  }
+  new MutationObserver(markVisited).observe(articleEl, {childList:true, subtree:true});
+  new MutationObserver(markVisited).observe(relatedEl, {childList:true, subtree:true});
+
+  document.addEventListener('click', e=>{
+    if(e.target.closest('#rxMore')){
+      const hidden = relatedEl.querySelectorAll('.rcard.rx-hide');
+      Array.from(hidden).slice(0,20).forEach(c=>c.classList.remove('rx-hide'));
+      if(hidden.length <= 20) e.target.closest('#rxMore').remove();
+      return;
+    }
+    const a = e.target.closest('a[href^="http"]');
+    if(!a || !document.body.classList.contains('searching')) return;
+    try{
+      const v = getVisited().filter(u=>u !== a.href); v.push(a.href);
+      localStorage.setItem(VK, JSON.stringify(v.slice(-500)));
+    }catch(err){}
+    markVisited();
+    try{
+      sessionStorage.setItem(RK, JSON.stringify({
+        q: q.value, y: window.scrollY, art: articleEl.innerHTML, rel: relatedEl.innerHTML,
+        relOn: relatedEl.classList.contains('on'), all: window._rxngAll || [], term: window._rxngTerm || q.value
+      }));
+    }catch(err){}
+  }, true);
+
+  function restoreResults(){
+    let s = null;
+    try{ s = JSON.parse(sessionStorage.getItem(RK)); sessionStorage.removeItem(RK); }catch(e){}
+    if(!s) return;
+    q.value = s.q; box.classList.add('hastext');
+    wrap.classList.add('shrunk'); document.body.classList.add('searching');
+    window._rxngAll = s.all; window._rxngTerm = s.term;
+    articleEl.innerHTML = s.art; articleEl.classList.add('on');
+    relatedEl.innerHTML = s.rel; relatedEl.classList.toggle('on', s.relOn);
+    const all = document.getElementById('rxngAllBtn');
+    if(all) all.addEventListener('click', ()=> showAllSources(s.term));
+    const back = document.getElementById('allsrcBack');
+    if(back) back.addEventListener('click', ()=> doSearch(s.term));
+    if(!history.state){ try{ history.pushState({cb:'search'}, ''); }catch(e){} }
+    markVisited();
+    setTimeout(()=>window.scrollTo(0, s.y), 50);
+  }
+  window.addEventListener('pageshow', e=>{
+    if(e.persisted){ try{ sessionStorage.removeItem(RK); }catch(err){} }
+  });
+  setTimeout(restoreResults, 0);
 
   /* ================= Blind Lens (on-device, no API/key) ================= */
   const lensModal   = document.getElementById('lens');
