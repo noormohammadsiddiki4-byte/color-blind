@@ -7,6 +7,9 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.webkit.JavascriptInterface
+import java.util.Locale
 import android.util.Log
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -32,6 +35,22 @@ class MainActivity : AppCompatActivity() {
     private var rxngProc: Process? = null
     private val RXNG_PORT = 29483
 
+    // Reads translations aloud with the phone's voice engine
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+
+    inner class TtsBridge {
+        @JavascriptInterface
+        fun speak(text: String, lang: String) {
+            runOnUiThread {
+                val engine = tts
+                if (engine == null || !ttsReady) return@runOnUiThread
+                engine.language = Locale.forLanguageTag(lang)
+                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "translation")
+            }
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +73,8 @@ class MainActivity : AppCompatActivity() {
             allowFileAccessFromFileURLs = true
         }
 
+        tts = TextToSpeech(this) { status -> ttsReady = status == TextToSpeech.SUCCESS }
+        web.addJavascriptInterface(TtsBridge(), "AndroidTTS")
         web.webViewClient = WebViewClient()
 
         web.webChromeClient = object : WebChromeClient() {
@@ -144,6 +165,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         try { rxngProc?.destroy() } catch (e: Exception) {}
         rxngProc = null
+        tts?.shutdown()
         super.onDestroy()
     }
 
