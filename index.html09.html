@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icon-16.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Color Blind</title>
+<meta name="description" content="Color Blind — a clean search engine that digs through many sources for the right answer.">
+<style>
+  :root{
+    --c1:#4285F4; --c2:#EA4335; --c3:#FBBC05; --c4:#34A853;
+    --ink:#202124; --soft:#5f6368; --line:#dfe1e5;
+    --bg:#ffffff; --card:#ffffff; --bg2:#f2f2f2;
+    --hover:#f1f3f4;
+  }
+  html[data-theme="dark"]{
+    --ink:#e8eaed; --soft:#9aa0a6; --line:#3c4043;
+    --bg:#0b0f1a; --card:#151b28; --bg2:#0f1420;
+    --hover:#1d2534;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',Roboto,system-ui,-apple-system,sans-serif;
+    background:var(--bg);color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;
+    min-height:100vh;padding:24px 24px 60px;
+    position:relative;overflow-x:hidden;
+    transition:background .3s,color .3s;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;
+    background:
+      radial-gradient(circle at 18% 22%, rgba(66,133,244,.20), transparent 50%),
+      radial-gradient(circle at 82% 18%, rgba(234,67,53,.16), transparent 50%),
+      radial-gradient(circle at 75% 78%, rgba(251,188,5,.18), transparent 50%),
+      radial-gradient(circle at 25% 82%, rgba(52,168,83,.16), transparent 50%);
+    filter:blur(30px);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:-1;opacity:.5;
+    background-image:radial-gradient(var(--line) 1px, transparent 1px);
+    background-size:26px 26px;
+    mask-image:radial-gradient(circle at 50% 40%, #000 0%, transparent 72%);
+    -webkit-mask-image:radial-gradient(circle at 50% 40%, #000 0%, transparent 72%);
+    pointer-events:none;
+  }
+
+  /* ---- Top bar: 3-dot (right) ---- */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;z-index:20;
+    display:flex;justify-content:flex-end;align-items:center;
+    padding:14px 18px;
+  }
+  .iconbtn{
+    background:var(--card);border:1px solid var(--line);color:var(--ink);
+    width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:17px;
+    display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .iconbtn:hover{transform:scale(1.06)}
+  .iconbtn svg{width:20px;height:20px}
+  .iconbtn.hasav{background-size:cover;background-position:center;border:2px solid var(--c1)}
+  .iconbtn.hasav svg{display:none}
+
+  /* ---- Dropdown menu ---- */
+  .menu{
+    position:fixed;top:60px;right:18px;z-index:30;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 8px 28px rgba(0,0,0,.28);min-width:230px;padding:8px;
+    display:none;overflow:hidden;
+  }
+  .menu.on{display:block;animation:pop .14s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .mi{
+    display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;
+    cursor:pointer;font-size:14px;color:var(--ink);user-select:none;
+  }
+  .mi:hover{background:var(--hover)}
+  .mi .grow{flex:1}
+  .mi .sub{font-size:11.5px;color:var(--soft);display:block;margin-top:1px}
+  .msep{height:1px;background:var(--line);margin:6px 4px}
+  /* toggle switch */
+  .sw{width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;transition:.2s;flex:none}
+  .sw.on{background:var(--c4)}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .sw.on::after{left:18px}
+
+  .wrap{width:100%;max-width:720px;display:flex;flex-direction:column;align-items:center}
+  .wrap.shrunk{margin-top:6vh}
+
+  .logo{display:flex;flex-direction:column;align-items:center;gap:14px;user-select:none}
+  .logoimg{width:clamp(96px,20vw,140px);height:clamp(96px,20vw,140px);filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+  .wordmark{font-size:clamp(30px,7vw,52px);font-weight:700;letter-spacing:-1px;line-height:1.05;text-align:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+  .wordmark span{display:inline-block}
+  .oimg{width:.92em;height:.92em;vertical-align:-0.14em;margin:0 -.02em;filter:drop-shadow(0 3px 10px rgba(0,0,0,.35))}
+  .c1{color:var(--c1)} .c2{color:var(--c2)} .c3{color:var(--c3)} .c4{color:var(--c4)}
+  .tag{color:var(--soft);font-size:14px;margin-top:8px;text-align:center}
+
+  /* ---- Search bar + history dropdown ---- */
+  .searchwrap{width:100%;max-width:584px;margin-top:34px;position:relative}
+  form{width:100%}
+  .box{
+    display:flex;align-items:center;gap:10px;
+    border:1px solid var(--line);border-radius:999px;
+    padding:12px 18px;background:var(--card);
+    box-shadow:0 1px 6px rgba(32,33,36,.08);
+    transition:box-shadow .2s,border-color .2s;
+  }
+  .box:hover,.box:focus-within{box-shadow:0 2px 12px rgba(32,33,36,.16);border-color:transparent}
+  .box svg{flex:none;width:20px;height:20px;opacity:.55}
+  input{
+    flex:1;border:0;outline:0;font-size:16px;background:transparent;color:var(--ink);
+    font-family:inherit;
+  }
+  .clr{
+    flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
+    font-size:16px;display:none;padding:2px 4px;border-radius:50%;
+  }
+  .clr:hover{color:var(--ink)}
+  .box.hastext .clr{display:block}
+
+  /* ---- Full-screen search screen ---- */
+  .hist{
+    position:fixed;inset:0;z-index:30;background:var(--bg);
+    display:none;flex-direction:column;padding:0 20px;overflow-y:auto;
+  }
+  .hist.on{display:flex;animation:pop .16s ease-out}
+  .hist .hinner{width:100%;max-width:584px;margin:0 auto}
+  .hist .htop{padding-top:14px}
+  .hist .hback{
+    flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
+    width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    transition:.15s;padding:0;
+  }
+  .hist .hback:hover{color:var(--ink);background:var(--hover)}
+  .hist .hback svg{width:20px;height:20px}
+  .hist .sbar{
+    display:flex;align-items:center;gap:10px;margin-top:8px;
+    border-bottom:1px solid var(--line);padding:6px 2px 12px;
+  }
+  .hist .sbar svg.mag{flex:none;width:20px;height:20px;opacity:.55}
+  .hist .sbar input{
+    flex:1;border:0;outline:0;font-size:19px;background:transparent;color:var(--ink);
+    font-family:inherit;padding:4px 0;
+  }
+  .hist .sbar .sclr{
+    flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
+    font-size:16px;display:none;padding:2px 6px;border-radius:50%;
+  }
+  .hist .sbar .sclr:hover{color:var(--ink)}
+  .hist .sbar.hastext .sclr{display:block}
+  .hist .hlist{margin-top:6px;padding-top:8px;padding-bottom:30px}
+  .hhead{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 4px 8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);
+  }
+  .hhead button{background:transparent;border:0;color:var(--c1);cursor:pointer;font-size:12px;font-family:inherit;text-transform:none;letter-spacing:0}
+  html[data-theme="dark"] .hhead button{color:#8ab4f8}
+  .hrow{
+    display:flex;align-items:center;gap:14px;padding:13px 6px;cursor:pointer;
+    border-bottom:1px solid var(--line);
+  }
+  .hrow:hover{background:var(--hover)}
+  .hrow svg{width:18px;height:18px;flex:none;opacity:.5}
+  .hrow .htxt{flex:1;font-size:15.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hrow .hdel{
+    flex:none;color:var(--soft);font-size:15px;border:0;background:transparent;cursor:pointer;
+    padding:2px 6px;border-radius:50%;opacity:0;transition:.15s;
+  }
+  .hrow:hover .hdel{opacity:1}
+  .hrow .hdel:hover{color:var(--c2)}
+  .hempty{color:var(--soft);font-size:13.5px;text-align:center;padding:26px 0}
+
+  /* ---- Quick chips under the search bar ---- */
+  .chips{
+    display:flex;gap:10px;margin-top:18px;
+    width:100%;max-width:584px;
+  }
+  .chip{
+    flex:1 1 0;min-width:0;justify-content:center;
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:999px;background:var(--card);
+    padding:9px 10px;font-size:14px;font-family:inherit;color:var(--ink);
+    cursor:pointer;transition:.15s;white-space:nowrap;
+  }
+  .chip:hover{border-color:var(--c1);color:var(--c1);box-shadow:0 2px 10px rgba(66,133,244,.18)}
+  .chip svg{width:17px;height:17px;flex:none}
+  html[data-theme="dark"] .chip:hover{color:#8ab4f8;border-color:#8ab4f8}
+  .chip.listening{border-color:var(--c2);color:var(--c2);animation:chipPulse 1.1s ease-in-out infinite}
+  @keyframes chipPulse{0%,100%{box-shadow:0 0 0 0 rgba(234,67,53,.45)}50%{box-shadow:0 0 0 8px rgba(234,67,53,0)}}
+
+  /* ---- Voice listening bar ---- */
+  .voicebar{
+    width:100%;max-width:584px;margin-top:18px;display:none;align-items:center;gap:12px;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;
+    box-shadow:0 2px 14px rgba(32,33,36,.08);
+  }
+  .voicebar.on{display:flex;animation:pop .16s ease-out}
+  .voicebar .vdot{width:12px;height:12px;border-radius:50%;background:var(--c2);flex:none;animation:vblink 1s infinite}
+  @keyframes vblink{0%,100%{opacity:1}50%{opacity:.3}}
+  .voicebar .vtxt{flex:1;font-size:15px;color:var(--ink)}
+  .voicebar .vtxt .vheard{color:var(--soft);font-style:italic}
+  .voicebar .vstop{
+    flex:none;border:1px solid var(--line);background:transparent;color:var(--soft);
+    border-radius:8px;padding:7px 14px;font-family:inherit;font-size:13px;cursor:pointer;
+  }
+  .voicebar .vstop:hover{color:var(--c2);border-color:var(--c2)}
+
+  /* ---- Translate panel ---- */
+  .trpanel{
+    width:100%;max-width:584px;margin-top:26px;display:none;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:20px 22px;box-shadow:0 2px 14px rgba(32,33,36,.06);
+  }
+  .trpanel.on{display:block;animation:pop .16s ease-out}
+  .trlangs{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .trlangs select{
+    flex:1;font-family:inherit;font-size:14px;color:var(--ink);background:var(--bg2);
+    border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;outline:0;
+  }
+  .trswap{
+    flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);
+    background:var(--card);color:var(--soft);cursor:pointer;display:flex;align-items:center;
+    justify-content:center;transition:.15s;
+  }
+  .trswap:hover{color:var(--c1);border-color:var(--c1);transform:rotate(180deg)}
+  .trswap svg{width:18px;height:18px}
+  .trbox{
+    width:100%;min-height:96px;resize:vertical;font-family:inherit;font-size:15.5px;
+    line-height:1.6;color:var(--ink);background:var(--bg2);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;outline:0;
+  }
+  .trbox:focus{border-color:var(--c1)}
+  .trout{
+    position:relative;
+    width:100%;min-height:72px;margin-top:12px;font-size:15.5px;line-height:1.6;
+    color:var(--ink);background:var(--bg2);border:1px dashed var(--line);
+    border-radius:12px;padding:12px 44px 12px 14px;white-space:pre-wrap;
+  }
+  .trout.empty{color:var(--soft);font-style:italic}
+  .trcopy{
+    position:absolute;top:8px;right:8px;width:32px;height:32px;display:none;
+    align-items:center;justify-content:center;border:1px solid var(--line);
+    background:var(--card);color:var(--soft);border-radius:8px;cursor:pointer;transition:.15s;
+  }
+  .trcopy:hover{color:var(--c1);border-color:var(--c1)}
+  .trcopy svg{width:16px;height:16px}
+  .trcopy.show{display:flex}
+  .trcopy.done{color:var(--c4);border-color:var(--c4)}
+  .trfoot{display:flex;align-items:center;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  .trgo{
+    font-family:inherit;font-size:14px;color:#fff;
+    background:linear-gradient(90deg,var(--c1),var(--c4));border:0;border-radius:8px;
+    padding:10px 22px;cursor:pointer;transition:.15s;
+  }
+  .trgo:hover{filter:brightness(1.05);box-shadow:0 2px 10px rgba(66,133,244,.35)}
+  .trgo:disabled{opacity:.55;cursor:default;filter:none;box-shadow:none}
+
+  /* ---- News panel ---- */
+  .newspanel{
+    width:100%;max-width:584px;margin-top:26px;display:none;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px 20px;box-shadow:0 2px 14px rgba(32,33,36,.06);
+  }
+  .newspanel.on{display:block;animation:pop .16s ease-out}
+  .nwshead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .nwshead .nwstitle{font-size:16px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .nwshead .nwstitle svg{width:18px;height:18px}
+  .nwslang{display:flex;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .nwslang button{
+    font-family:inherit;font-size:13px;color:var(--soft);background:transparent;border:0;
+    border-radius:999px;padding:5px 14px;cursor:pointer;transition:.15s;
+  }
+  .nwslang button.active{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .nwscats{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:6px;scrollbar-width:none}
+  .nwscats::-webkit-scrollbar{display:none}
+  .nwscat{
+    flex:none;font-family:inherit;font-size:13px;color:var(--soft);background:var(--bg2);
+    border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;transition:.15s;
+  }
+  .nwscat:hover{color:var(--c1);border-color:var(--c1)}
+  .nwscat.active{background:var(--c1);color:#fff;border-color:var(--c1)}
+  .nwslist{display:flex;flex-direction:column;gap:2px;min-height:120px}
+  .nwsitem{
+    display:flex;gap:12px;padding:12px 8px;border-bottom:1px solid var(--line);
+    text-decoration:none;color:var(--ink);border-radius:8px;transition:.12s;
+  }
+  .nwsitem:last-child{border-bottom:0}
+  .nwsitem:hover{background:var(--hover)}
+  .nwsitem .nwsbody{flex:1;min-width:0}
+  .nwsitem .nwsname{font-size:15px;font-weight:500;line-height:1.4;color:var(--ink);margin-bottom:5px}
+  .nwsitem:hover .nwsname{color:var(--c1)}
+  .nwsitem .nwsmeta{font-size:12.5px;color:var(--soft);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .nwsitem .nwssrc{font-weight:600;color:var(--c3)}
+  .nwsitem .nwsimg{
+    flex:none;width:76px;height:58px;border-radius:10px;object-fit:cover;background:var(--bg2);
+  }
+  .nwsmsg{color:var(--soft);font-size:14px;text-align:center;padding:30px 0}
+  .nwsmsg .spinner{margin:0 auto 12px}
+  .nwsfoot{display:flex;justify-content:center;padding-top:12px}
+  .nwsrefresh{
+    font-family:inherit;font-size:13.5px;color:var(--c1);background:transparent;
+    border:1px solid var(--line);border-radius:999px;padding:8px 20px;cursor:pointer;transition:.15s;
+  }
+  .nwsrefresh:hover{border-color:var(--c1);box-shadow:0 2px 10px rgba(66,133,244,.18)}
+
+  .btns{display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+  button.primary{
+    font-family:inherit;font-size:14px;color:#fff;
+    background:linear-gradient(90deg,var(--c1),var(--c4));border:0;border-radius:6px;
+    padding:10px 18px;cursor:pointer;transition:.15s;
+  }
+  button.primary:hover{filter:brightness(1.05);box-shadow:0 2px 10px rgba(66,133,244,.35)}
+
+  /* ---- Answer card ---- */
+  .article{
+    width:100%;margin-top:30px;display:none;text-align:left;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:26px 28px;box-shadow:0 2px 14px rgba(32,33,36,.06);
+  }
+  .article.on{display:block}
+  .ahead{display:flex;gap:16px;align-items:flex-start}
+  .athumb{width:88px;height:88px;border-radius:12px;object-fit:cover;flex:none;border:1px solid var(--line);background:var(--bg2)}
+  .atitle{font-size:26px;font-weight:700;line-height:1.2}
+  .adesc{color:var(--soft);font-size:13.5px;margin-top:4px}
+  .abody{margin-top:18px;font-size:15.5px;line-height:1.72;color:var(--ink)}
+  .abody p{margin-bottom:14px}
+  .abody .lead{font-weight:600}
+  .afoot{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12.5px;color:var(--soft)}
+  .afoot a{color:var(--c1);text-decoration:none}
+  html[data-theme="dark"] .afoot a{color:#8ab4f8}
+  .afoot a:hover{text-decoration:underline}
+  .srcbadge{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--soft)}
+
+  /* sources strip */
+  .sources{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+  .sources h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin-bottom:10px}
+  .srclist{display:flex;flex-wrap:wrap;gap:8px}
+  .srclink{
+    display:inline-flex;align-items:center;gap:7px;text-decoration:none;
+    background:var(--bg2);border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px;font-size:13px;color:var(--ink);transition:.15s;
+  }
+  .srclink:hover{border-color:var(--c1);color:var(--c1)}
+  .srclink .dot{width:9px;height:9px;border-radius:50%}
+
+  /* ---- Related results ---- */
+  .related{width:100%;margin-top:22px;display:none;text-align:left}
+  .related.on{display:block}
+  .related h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin-bottom:10px}
+  .rcard{padding:13px 2px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+  .rcard:last-child{border-bottom:0}
+  .rcard .rbody{flex:1;min-width:0}
+  .rcard .rimg{flex:none;width:72px;height:56px;border-radius:10px;object-fit:cover;background:var(--bg2)}
+  .rcard a{color:var(--c1);text-decoration:none;font-size:16.5px}
+  html[data-theme="dark"] .rcard a{color:#8ab4f8}
+  .rcard a:hover{text-decoration:underline}
+  .rurl{color:var(--soft);font-size:12.5px;margin-top:2px}
+  .rsnip{color:var(--soft);font-size:13.5px;margin-top:3px;line-height:1.55}
+  .rxbadge{
+    font-size:10.5px;font-weight:600;letter-spacing:.02em;text-transform:none;
+    color:#fff;background:linear-gradient(90deg,var(--c1),var(--c4));
+    border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle;
+  }
+  .rxbadge-btn{
+    border:0;cursor:pointer;font-family:inherit;font-size:11px;
+    padding:4px 12px;transition:.15s;
+  }
+  .rxbadge-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+  /* all-sources view */
+  .allsrc{text-align:left}
+  .allsrc-head{position:relative;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .allsrc-title{font-size:19px;font-weight:700;color:var(--ink)}
+  .allsrc-sub{color:var(--soft);font-size:12.5px;margin-top:3px}
+  .allsrc-back{
+    position:absolute;top:0;right:0;border:1px solid var(--line);background:var(--bg2);
+    color:var(--soft);font-family:inherit;font-size:12.5px;border-radius:8px;
+    padding:6px 11px;cursor:pointer;transition:.15s;
+  }
+  .allsrc-back:hover{border-color:var(--c1);color:var(--c1)}
+  .allsrc-group{margin-bottom:18px}
+  .allsrc-host{
+    font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);
+    font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:7px;
+  }
+  .allsrc-count{
+    background:var(--bg2);border:1px solid var(--line);border-radius:999px;
+    font-size:10.5px;padding:1px 7px;color:var(--soft);
+  }
+
+  .msg{color:var(--soft);font-size:14px;text-align:center;padding:26px 0}
+  .spinner{
+    width:26px;height:26px;border-radius:50%;
+    border:3px solid var(--line);border-top-color:var(--c1);
+    animation:spin .8s linear infinite;margin:0 auto 12px;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---- About modal ---- */
+  .modal{
+    position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);
+    display:none;align-items:center;justify-content:center;padding:24px;
+  }
+  .modal.on{display:flex;animation:pop .16s ease-out}
+  .mbox{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    max-width:400px;width:100%;padding:28px;text-align:center;position:relative;
+    max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  }
+  .mbox img{width:72px;height:72px;margin-bottom:14px}
+  .mbox h2{font-size:20px;margin-bottom:8px}
+  .mbox p{color:var(--soft);font-size:14px;line-height:1.6}
+  .mbox .ver{color:var(--soft);font-size:12px;margin-top:14px}
+  /* More by Clio */
+  .moreby{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);text-align:left}
+  .moreby .mbtitle{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
+  .moreby .mbrow{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink)}
+  .moreby .mbrow b{color:var(--c1)}
+  html[data-theme="dark"] .moreby .mbrow b{color:#8ab4f8}
+  .mbox .close{position:absolute;top:14px;right:14px;border:0;background:transparent;color:var(--soft);font-size:20px;cursor:pointer}
+  /* about feature list */
+  .feat{margin-top:18px;text-align:left;display:flex;flex-direction:column;gap:12px}
+  .frow{display:flex;gap:12px;align-items:flex-start;font-size:13px;color:var(--soft);line-height:1.5}
+  .frow>div{flex:1;min-width:0}
+  .frow span{font-size:18px;flex:none;line-height:1.2}
+  .frow b{color:var(--ink);font-size:13.5px}
+  .fsub{margin:6px 0 0 2px;padding-left:16px;list-style:disc;color:var(--soft);font-size:12.5px;line-height:1.55}
+  .fsub li{margin-bottom:4px}
+  .fsub b{color:var(--ink);font-size:12.5px}
+  /* profile */
+  .pav{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;background:var(--bg2);border:1px solid var(--line);
+       display:flex;align-items:center;justify-content:center;font-size:36px;overflow:hidden;background-size:cover;background-position:center}
+  .pinput{width:100%;margin-top:14px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;
+          background:var(--bg2);color:var(--ink);font-family:inherit;font-size:14px;outline:0}
+  .pinput:focus{border-color:var(--c1)}
+  .pfile{display:block;margin-top:10px}
+  .pfile input{display:none}
+  .pfile span{display:block;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--soft);
+              font-size:13px;cursor:pointer;transition:.15s}
+  .pfile span:hover{border-color:var(--c1);color:var(--c1)}
+  .pbtns{display:flex;gap:10px;margin-top:16px}
+  .pbtns button{flex:1;font-family:inherit;font-size:14px;border-radius:8px;padding:10px;cursor:pointer;border:0}
+  .pbtns .ghost{background:var(--bg2);color:var(--soft);border:1px solid var(--line)}
+  /* welcome greeting */
+  .welcome{display:none;margin-top:10px;font-size:15px;color:var(--soft);text-align:center}
+  .welcome.on{display:block}
+  .welcome b{color:var(--ink)}
+
+  /* ---- Blind Lens ---- */
+  .lensbtn{
+    flex:none;border:0;background:transparent;color:var(--soft);cursor:pointer;
+    width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    transition:.15s;padding:0;
+  }
+  .lensbtn svg{width:20px;height:20px}
+  .lensbtn:hover{color:var(--c1);background:var(--hover)}
+  .lbox{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    max-width:440px;width:100%;padding:24px;position:relative;max-height:90vh;overflow-y:auto;
+  }
+  .lbox .close{
+    position:absolute;top:14px;left:14px;border:0;background:transparent;
+    color:var(--soft);font-size:20px;cursor:pointer;padding:4px;line-height:1;
+  }
+  .lbox .close:hover{color:var(--ink)}
+  .lhead{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:6px}
+  .lhead h2{font-size:19px}
+  .lhint{color:var(--soft);font-size:13px;line-height:1.55;text-align:center;margin-bottom:16px}
+  .lstage{margin-bottom:14px}
+  .lpreview{
+    width:100%;height:180px;border:1px dashed var(--line);border-radius:12px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    color:var(--soft);font-size:13px;background:var(--bg2);
+  }
+  #lensImg{width:100%;max-height:320px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--bg2)}
+  .lbtns{display:flex;gap:10px}
+  .lbtns button{flex:1;font-family:inherit;font-size:14px;border-radius:9px;padding:11px;cursor:pointer;border:0}
+  .lbtns .primary{background:linear-gradient(90deg,var(--c1),var(--c4));color:#fff}
+  .lbtns .primary:disabled{opacity:.5;cursor:default}
+  .lbtns .ghost{background:var(--bg2);color:var(--ink);border:1px solid var(--line)}
+  .lout{margin-top:16px;text-align:left}
+  .lcard{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+  .lcard h4{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);margin-bottom:8px;display:flex;align-items:center;gap:7px}
+  .lcard .ltext{font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+  .lcard .lbar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:4px}
+  .lcard .lbar i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c4))}
+  .lobj{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .lobj:last-child{border-bottom:0}
+  .lobj .lpct{color:var(--soft)}
+  .lact{display:inline-block;margin-top:8px;color:var(--c1);font-size:13px;cursor:pointer;text-decoration:none}
+  html[data-theme="dark"] .lact{color:#8ab4f8}
+  .lhintsm{color:var(--soft);font-size:11.5px;line-height:1.5;margin-top:7px}
+  .lcols{display:flex;flex-direction:column;gap:7px}
+  .lcol{display:flex;align-items:center;gap:10px;font-size:13.5px}
+  .lswatch{width:22px;height:22px;border-radius:7px;border:1px solid var(--line);flex:none}
+  .lcol .lcolname{flex:1}
+  .lcol .lcolname em{color:var(--soft);font-style:normal;font-size:12px}
+  .lcol .lpct{color:var(--soft);font-size:12.5px}
+  .lobj em{color:var(--soft);font-style:normal;font-size:12px}
+  .lcat{font-size:10.5px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:4px;color:#fff}
+  .lcat-animal{background:#e8590c}
+  .lcat-flower{background:#d6336c}
+  .lcat-plant{background:#2f9e44}
+  .lcat-other{background:#868e96}
+  .lbusy{color:var(--soft);font-size:13.5px;text-align:center;padding:10px 0;display:flex;align-items:center;justify-content:center;gap:9px}
+  .lbusy .sp{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--c1);animation:spin .7s linear infinite}
+
+  footer{
+    position:fixed;bottom:0;left:0;right:0;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:7px 18px;font-size:12px;color:var(--soft);
+    background:var(--bg2);border-top:1px solid var(--line);flex-wrap:wrap;gap:6px;
+  }
+  footer .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+</style>
+<style>
+  .trcopy.trspeak{right:48px}
+  .trout{padding-right:88px}
+  .rcard.rx-hide{display:none}
+  #rxMore{display:block;margin:12px auto}
+  a.visited{color:#a970d6!important}
+  a.visited::after{content:" ✓ Visited";font-size:.75em;opacity:.8}
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <button class="iconbtn" id="menuBtn" title="Menu">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </button>
+  </div>
+
+  <div class="menu" id="menu">
+    <div class="mi" id="mProfile">
+      <span class="grow">Profile<span class="sub" id="profSub">Sign in for a personal touch</span></span>
+    </div>
+    <div class="msep"></div>
+    <div class="mi" id="mTheme">
+      <span class="grow">Theme<span class="sub" id="themeSub">Light</span></span>
+    </div>
+    <div class="mi" id="mHist">
+      <span class="grow">Recent searches<span class="sub">Show your recent searches on the home screen</span></span>
+      <span class="sw on" id="histSw"></span>
+    </div>
+    <div class="mi" id="mClear">
+      <span class="grow">Clear History</span>
+    </div>
+    <div class="msep"></div>
+    <div class="mi" id="mAbout">
+      <span class="grow">About Color Blind</span>
+    </div>
+  </div>
+
+  <div class="wrap" id="wrap">
+    <div class="logo" aria-label="Color Blind">
+      <img src="icontr-192.png" alt="Color Blind" class="logoimg">
+      <div class="wordmark">
+        <span class="c1">C</span><span class="c2">o</span><span class="c3">l</span><span class="c1">o</span><span class="c2">r</span>
+        <span>&nbsp;</span>
+        <span class="c3">B</span><span class="c4">l</span><span class="c1">i</span><span class="c2">n</span><span class="c3">d</span>
+      </div>
+    </div>
+    <div class="tag">Search many sources — get the right answer</div>
+    <div class="welcome" id="welcome"></div>
+
+    <div class="searchwrap">
+      <form id="f">
+        <div class="box" id="box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
+          </svg>
+          <input id="q" type="text" placeholder="Search the web…" autocomplete="off" readonly>
+          <button type="button" class="lensbtn" id="lensBtn" title="Blind Lens — search with a photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+              <path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+              <circle cx="12" cy="12" r="3.2"/>
+            </svg>
+          </button>
+          <button type="button" class="clr" id="clr" title="Clear">✕</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="chips" id="chips">
+      <button type="button" class="chip" id="chipTranslate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h10"/><path d="M9 3v2"/><path d="M11 5c0 4-3 8-7 9"/>
+          <path d="M6 9c1 3 4 5 7 6"/><path d="M13 21l4-10 4 10"/><path d="M14.5 17h5"/>
+        </svg>
+        Translate
+      </button>
+      <button type="button" class="chip" id="chipVoice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="12" rx="3"/>
+          <path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/><path d="M8 22h8"/>
+        </svg>
+        Voice
+      </button>
+      <button type="button" class="chip" id="chipNews">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/>
+          <path d="M17 8h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2"/>
+          <path d="M8 9h6"/><path d="M8 13h6"/><path d="M8 17h4"/>
+        </svg>
+        News
+      </button>
+    </div>
+
+    <div class="voicebar" id="voiceBar">
+      <span class="vdot"></span>
+      <span class="vtxt" id="voiceTxt">Listening… speak now</span>
+      <button type="button" class="vstop" id="voiceStop">Stop</button>
+    </div>
+
+    <div class="trpanel" id="trPanel">
+      <div class="trlangs">
+        <select id="trFrom" aria-label="Source language"></select>
+        <button type="button" class="trswap" id="trSwap" title="Swap languages">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 4v13"/><path d="M4 7l3-3 3 3"/>
+            <path d="M17 20V7"/><path d="M20 17l-3 3-3-3"/>
+          </svg>
+        </button>
+        <select id="trTo" aria-label="Target language"></select>
+      </div>
+      <textarea class="trbox" id="trIn" placeholder="Type or paste text to translate…"></textarea>
+      <div class="trout empty" id="trOut"><span id="trText">Translation will appear here…</span>
+        <button type="button" class="trcopy trspeak" id="trSpeak" title="Listen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>
+          </svg>
+        </button>
+        <button type="button" class="trcopy" id="trCopy" title="Copy translation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="11" height="11" rx="2"/>
+            <path d="M5 15V5a2 2 0 0 1 2-2h10"/>
+          </svg>
+        </button>
+      </div>
+      <div class="trfoot">
+        <button type="button" class="trgo" id="trGo">Translate</button>
+      </div>
+    </div>
+
+    <div class="newspanel" id="newsPanel">
+      <div class="nwshead">
+        <div class="nwstitle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/>
+            <path d="M17 8h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2"/>
+            <path d="M8 9h6"/><path d="M8 13h6"/><path d="M8 17h4"/>
+          </svg>
+          <span id="newsTitle">Today's News</span>
+        </div>
+        <div class="nwslang" id="newsLang">
+          <button type="button" data-lang="bn" class="active">Bangla</button>
+          <button type="button" data-lang="en">English</button>
+        </div>
+      </div>
+      <div class="nwscats" id="newsCats"></div>
+      <div class="nwslist" id="newsList"></div>
+      <div class="nwsfoot">
+        <button type="button" class="nwsrefresh" id="newsRefresh">↻ Refresh</button>
+      </div>
+    </div>
+
+    <div class="article" id="article"></div>
+    <div class="related" id="related"></div>
+  </div>
+
+  <div class="hist" id="hist">
+    <div class="hinner">
+      <div class="htop">
+        <button type="button" class="hback" id="hback" title="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <form class="sbar" id="sform">
+          <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
+          </svg>
+          <input id="sq" type="text" placeholder="Search the web…" autocomplete="off">
+          <button type="button" class="sclr" id="sclr" title="Clear">✕</button>
+        </form>
+      </div>
+      <div class="hlist" id="hlist"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="about">
+    <div class="mbox">
+      <button class="close" id="aboutClose">✕</button>
+      <img src="icontr-192.png" alt="">
+      <h2>Color Blind</h2>
+      <p>An all-in-one app that helps you search, read, translate and understand the world around you.</p>
+
+      <div class="feat">
+        <div class="frow"><div><b>🔍 Multi-source search</b><br>Gathers results from Wikipedia, DuckDuckGo and other sources, with a built-in search engine on supported phones. No API key needed.</div></div>
+
+        <div class="frow"><div><b>📄 More results</b><br>Tap “See more results” to keep reading. Visited links are marked, and Back returns you to your results.</div></div>
+
+        <div class="frow"><div><b>🌐 Every source, one tap</b><br>Open any query on other search sites with a single tap.</div></div>
+
+        <div class="frow"><div><b>📰 Live news</b><br>Headlines from outlets such as Prothom Alo, The Daily Star and BBC, with categories and a Bangla / English switch.</div></div>
+
+        <div class="frow"><div><b>📷 Blind Lens</b><br>Pick a photo and the app describes it. Results can be wrong, so check anything important.
+          <ul class="fsub">
+            <li><b>Text (OCR)</b> reads printed English and Bangla.</li>
+            <li><b>Colors</b> names the main colors, with percentages.</li>
+            <li><b>Currency</b> is only a color-based guess. Never rely on it for payments.</li>
+            <li><b>Plants, animals and objects</b> are identified when possible.</li>
+            <li><b>QR codes and barcodes</b> are scanned.</li>
+          </ul></div></div>
+
+        <div class="frow"><div><b>🌍 Translate</b><br>A full-screen translator for many languages, with copy and listen buttons. English is read with an American accent.</div></div>
+
+        <div class="frow"><div><b>🎤 Voice search</b><br>Speak your query instead of typing it.</div></div>
+
+        <div class="frow"><div><b>👤 Profile</b><br>Add your name and photo. They are saved on your device.</div></div>
+
+        <div class="frow"><div><b>🕘 Search history</b><br>Your recent searches, saved on your device.</div></div>
+
+        <div class="frow"><div><b>🌗 Light &amp; dark theme</b><br>Easy on the eyes, day or night.</div></div>
+
+        <div class="frow"><div><b>🔒 Privacy</b><br>No account needed. Searches, news and translations are sent to online services to get results.</div></div>
+
+        <div class="frow"><div><b>📶 Internet</b><br>Search, news and translation need an internet connection.</div></div>
+
+      </div>
+
+      <div class="moreby">
+        <div class="mbtitle">More by Clio</div>
+        <div class="mbrow"><b>HUSH</b> — App Lock</div>
+      </div>
+      <div class="ver">Version 2.1 · Made by Clio</div>
+    </div>
+  </div>
+
+  <div class="modal" id="profile">
+    <div class="mbox">
+      <button class="close" id="profClose">✕</button>
+      <div class="pav" id="profAvatar"></div>
+      <h2 id="profTitle">Your Profile</h2>
+      <p id="profHint">Add your name and a photo. Everything stays on your device.</p>
+      <input id="profName" class="pinput" type="text" placeholder="Your name" autocomplete="off">
+      <label class="pfile">
+        <input id="profPhoto" type="file" accept="image/*">
+        <span>Choose a photo</span>
+      </label>
+      <div class="pbtns">
+        <button class="primary" id="profSave">Save</button>
+        <button class="ghost" id="profOut">Sign out</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div><span class="dot" style="background:var(--c1)"></span><span class="dot" style="background:var(--c2)"></span><span class="dot" style="background:var(--c3)"></span><span class="dot" style="background:var(--c4)"></span> Color Blind</div>
+    <div>Made by Clio</div>
+  </footer>
+
+  <!-- ===== Blind Lens ===== -->
+  <input type="file" id="lensInput" accept="image/*" hidden>
+  <div class="modal" id="lens">
+    <div class="lbox">
+      <button class="close" id="lensClose">✕</button>
+      <div class="lhead">
+        <h2>Blind Lens</h2>
+      </div>
+      <p class="lhint">Pick a photo and Color Blind will read it — text, QR codes and objects. Everything happens on your device.</p>
+
+      <div class="lstage">
+        <div class="lpreview" id="lensPreview">
+          <span>No photo yet</span>
+        </div>
+        <img id="lensImg" alt="" hidden>
+      </div>
+
+      <div class="lbtns">
+        <button class="primary" id="lensPick">Choose a photo</button>
+        <button class="ghost" id="lensRun" disabled>Analyze</button>
+      </div>
+
+      <div class="lout" id="lensOut"></div>
+    </div>
+  </div>
+
+<script>
+  /* ================= Theme ================= */
+  const themeSub = document.getElementById('themeSub');
+  function setTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    themeSub.textContent = (t === 'dark') ? 'Dark' : 'Light';
+    try{ localStorage.setItem('cb-theme', t); }catch(e){}
+  }
+  let saved = 'light';
+  try{ saved = localStorage.getItem('cb-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'); }catch(e){}
+  setTheme(saved);
+  function toggleTheme(){ setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+
+  /* ================= 3-dot menu ================= */
+  const menuBtn = document.getElementById('menuBtn');
+  const menu = document.getElementById('menu');
+  menuBtn.addEventListener('click', e=>{ e.stopPropagation(); menu.classList.toggle('on'); });
+  document.addEventListener('click', e=>{ if(!menu.contains(e.target) && e.target!==menuBtn) menu.classList.remove('on'); });
+
+  document.getElementById('mTheme').addEventListener('click', toggleTheme);
+  document.getElementById('mAbout').addEventListener('click', ()=>{ document.getElementById('about').classList.add('on'); menu.classList.remove('on'); });
+  document.getElementById('aboutClose').addEventListener('click', ()=> document.getElementById('about').classList.remove('on'));
+  document.getElementById('about').addEventListener('click', e=>{ if(e.target.id==='about') e.target.classList.remove('on'); });
+
+  /* ================= Profile (local only) ================= */
+  const PK = 'cb-profile';   // {name, photo}
+  const profEl = document.getElementById('profile');
+  const profName = document.getElementById('profName');
+  const profPhoto = document.getElementById('profPhoto');
+  const profAvatar = document.getElementById('profAvatar');
+  const profSub = document.getElementById('profSub');
+  const profTitle = document.getElementById('profTitle');
+  const profHint = document.getElementById('profHint');
+  const welcomeEl = document.getElementById('welcome');
+  let profPhotoData = '';
+
+  function loadProf(){ try{ return JSON.parse(localStorage.getItem(PK) || 'null'); }catch(e){ return null; } }
+  function saveProf(p){ try{ localStorage.setItem(PK, JSON.stringify(p)); }catch(e){} }
+
+  function renderProfile(){
+    const p = loadProf();
+    const mb = document.getElementById('menuBtn');
+    if(p && p.name){
+      profSub.textContent = 'Signed in as ' + p.name;
+      profTitle.textContent = 'Your Profile';
+      profHint.textContent = 'Update your name or photo anytime — it stays on your device.';
+      profName.value = p.name;
+      if(p.photo){
+        profAvatar.style.backgroundImage = `url('${p.photo}')`;
+        profAvatar.textContent = '';
+        // show profile photo in place of the 3-dot button
+        mb.style.backgroundImage = `url('${p.photo}')`;
+        mb.classList.add('hasav');
+      }else{
+        profAvatar.style.backgroundImage = '';
+        profAvatar.textContent = p.name.trim().charAt(0).toUpperCase();
+        mb.style.backgroundImage = '';
+        mb.classList.remove('hasav');
+      }
+      welcomeEl.innerHTML = `Welcome back, <b>${p.name.replace(/</g,'&lt;')}</b>`;
+      welcomeEl.classList.add('on');
+    }else{
+      profSub.textContent = 'Sign in for a personal touch';
+      profTitle.textContent = 'Your Profile';
+      profHint.textContent = 'Add your name and a photo. Everything stays on your device.';
+      profName.value = '';
+      profAvatar.style.backgroundImage = '';
+      profAvatar.textContent = '';
+      mb.style.backgroundImage = '';
+      mb.classList.remove('hasav');
+      welcomeEl.classList.remove('on');
+      welcomeEl.innerHTML = '';
+    }
+  }
+  renderProfile();
+
+  document.getElementById('mProfile').addEventListener('click', ()=>{
+    profPhotoData = (loadProf() || {}).photo || '';
+    profEl.classList.add('on'); menu.classList.remove('on');
+  });
+  document.getElementById('profClose').addEventListener('click', ()=> profEl.classList.remove('on'));
+  profEl.addEventListener('click', e=>{ if(e.target.id==='profile') e.target.classList.remove('on'); });
+
+  profPhoto.addEventListener('change', ()=>{
+    const f = profPhoto.files && profPhoto.files[0];
+    if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      profPhotoData = rd.result;
+      profAvatar.style.backgroundImage = `url('${profPhotoData}')`;
+      profAvatar.textContent = '';
+    };
+    rd.readAsDataURL(f);
+  });
+
+  document.getElementById('profSave').addEventListener('click', ()=>{
+    const name = profName.value.trim();
+    if(!name){ profName.focus(); return; }
+    saveProf({name, photo: profPhotoData});
+    renderProfile();
+    profEl.classList.remove('on');
+  });
+  document.getElementById('profOut').addEventListener('click', ()=>{
+    try{ localStorage.removeItem(PK); }catch(e){}
+    profPhotoData = '';
+    renderProfile();
+    profEl.classList.remove('on');
+  });
+
+  /* ================= Search History (local only) ================= */
+  const HK = 'cb-history';      // history list
+  const HT = 'cb-hist-on';      // on/off flag
+  const MAX = 15;
+  let histOn = true;
+  try{ histOn = localStorage.getItem(HT) !== 'off'; }catch(e){}
+  const histSw = document.getElementById('histSw');
+  histSw.classList.toggle('on', histOn);
+
+  function loadHist(){ try{ return JSON.parse(localStorage.getItem(HK) || '[]'); }catch(e){ return []; } }
+  function saveHist(a){ try{ localStorage.setItem(HK, JSON.stringify(a)); }catch(e){} }
+  function addHist(term){
+    if(!histOn) return;
+    let a = loadHist().filter(x => x.toLowerCase() !== term.toLowerCase());
+    a.unshift(term);
+    if(a.length > MAX) a = a.slice(0, MAX);
+    saveHist(a);
+    renderHist();
+  }
+  function removeHist(term){
+    saveHist(loadHist().filter(x => x !== term));
+    renderHist();
+  }
+  document.getElementById('mHist').addEventListener('click', ()=>{
+    histOn = !histOn;
+    histSw.classList.toggle('on', histOn);
+    try{ localStorage.setItem(HT, histOn ? 'on' : 'off'); }catch(e){}
+    if(!histOn) saveHist([]);
+    renderHist();
+  });
+  document.getElementById('mClear').addEventListener('click', ()=>{ saveHist([]); renderHist(); menu.classList.remove('on'); });
+
+  const histEl = document.getElementById('hist');
+  const hlist  = document.getElementById('hlist');
+  const sq     = document.getElementById('sq');
+  const sform  = document.getElementById('sform');
+  const sclr   = document.getElementById('sclr');
+  const hback  = document.getElementById('hback');
+  const q = document.getElementById('q');
+  const box = document.getElementById('box');
+  const clr = document.getElementById('clr');
+
+  // Full-screen search screen: recent searches below a thin divider
+  function renderHist(){
+    const a = loadHist();
+    if(!histOn || !a.length){
+      hlist.innerHTML = '';
+      return;
+    }
+    hlist.innerHTML =
+      a.slice(0, 8).map(t=>`<div class="hrow" data-t="${encodeURIComponent(t)}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+        <span class="htxt">${t.replace(/</g,'&lt;')}</span>
+        <button class="hdel" title="Remove">✕</button>
+      </div>`).join('');
+    hlist.querySelectorAll('.hrow').forEach(row=>{
+      row.addEventListener('click', e=>{
+        if(e.target.classList.contains('hdel')) return;
+        const t = decodeURIComponent(row.dataset.t);
+        q.value = t; closeHist(); doSearch(t);
+      });
+      row.querySelector('.hdel').addEventListener('click', e=>{
+        e.stopPropagation();
+        removeHist(decodeURIComponent(row.dataset.t));
+      });
+    });
+  }
+
+  function openHist(){
+    renderHist();
+    sq.value = q.value;
+    sform.classList.toggle('hastext', !!sq.value);
+    histEl.classList.add('on');
+    setTimeout(()=>sq.focus(), 60);
+  }
+  function closeHist(){ histEl.classList.remove('on'); }
+
+  sform.addEventListener('submit', e=>{
+    e.preventDefault();
+    const term = sq.value.trim();
+    if(!term) return;
+    q.value = term;
+    closeHist();
+    doSearch(term);
+  });
+  sq.addEventListener('input', ()=>{ sform.classList.toggle('hastext', !!sq.value); });
+  sq.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeHist(); } });
+  sclr.addEventListener('click', ()=>{ sq.value=''; sform.classList.remove('hastext'); sq.focus(); });
+  hback.addEventListener('click', closeHist);
+
+  // Home search bar: tapping it opens the full-screen search screen
+  q.addEventListener('focus', openHist);
+  box.addEventListener('click', e=>{ if(e.target.closest('.clr')) return; openHist(); });
+  clr.addEventListener('click', e=>{ e.stopPropagation(); q.value=''; box.classList.remove('hastext'); openHist(); });
+
+  /* ================= Search engine (multi-source) ================= */
+  const f = document.getElementById('f');
+  const wrap = document.getElementById('wrap');
+  const articleEl = document.getElementById('article');
+  const relatedEl = document.getElementById('related');
+
+  const WAPI = 'https://en.wikipedia.org/w/api.php';
+  const strip = s => (s||'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&nbsp;/g,' ').trim();
+  const wikiUrl = t => 'https://en.wikipedia.org/wiki/' + encodeURIComponent(t.replace(/ /g,'_'));
+
+  async function wapi(params){
+    const url = WAPI + '?' + new URLSearchParams(Object.assign({format:'json', origin:'*'}, params)).toString();
+    const r = await fetch(url);
+    return r.json();
+  }
+
+  // 1) Wikipedia: exact title first, then full-text search.
+  async function wikiAnswer(term){
+    try{
+      const direct = await wapi({action:'query', prop:'extracts|pageimages|description', exchars:'1400', explaintext:'1', exintro:'1', piprop:'thumbnail', pithumbsize:'200', redirects:'1', titles:term});
+      let p = Object.values((direct.query||{}).pages||{})[0];
+      if(p && p.pageid && p.extract && p.extract.length > 40) return p;
+      const s = await wapi({action:'query', list:'search', srsearch:term, srlimit:'1'});
+      const hit = ((s.query||{}).search||[])[0];
+      if(!hit) return null;
+      const d = await wapi({action:'query', prop:'extracts|pageimages|description', exchars:'1400', explaintext:'1', exintro:'1', piprop:'thumbnail', pithumbsize:'200', redirects:'1', titles:hit.title});
+      p = Object.values((d.query||{}).pages||{})[0];
+      return (p && p.pageid && p.extract) ? p : null;
+    }catch(e){ return null; }
+  }
+
+  // 2) DuckDuckGo Instant Answer (no key, CORS-enabled)
+  async function ddgAnswer(term){
+    try{
+      const url = 'https://api.duckduckgo.com/?q=' + encodeURIComponent(term) + '&format=json&no_html=1&skip_disambig=1';
+      const r = await fetch(url);
+      const d = await r.json();
+      let text = d.AbstractText || d.Answer || '';
+      if(!text && d.RelatedTopics && d.RelatedTopics.length){
+        const t0 = d.RelatedTopics.find(x=>x.Text);
+        if(t0) text = t0.Text;
+      }
+      return { text: strip(text), source: d.AbstractSource || '', url: d.AbstractURL || '' };
+    }catch(e){ return { text:'', source:'', url:'' }; }
+  }
+
+  // 3) RustXNG — local metasearch server bundled inside the app.
+  //    It runs on 127.0.0.1 and merges many engines (Wikipedia, DuckDuckGo,
+  //    Bing, Brave, Mojeek, ...). Falls back silently if it is not running.
+  const RXNG_BASE = 'http://127.0.0.1:29483';
+  async function rustxngSearch(term, limit, page){
+    try{
+      const url = RXNG_BASE + '/search?q=' + encodeURIComponent(term) +
+                  '&format=json' + (limit ? '&max_results=' + limit : '') + (page ? '&pageno=' + page : '');
+      const ctrl = new AbortController();
+      const to = setTimeout(()=>ctrl.abort(), 12000);
+      const r = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(to);
+      if(!r.ok) return null;
+      const d = await r.json();
+      if(!d || !Array.isArray(d.results)) return null;
+      return d.results.filter(x=>x && x.title && x.url);
+    }catch(e){ return null; }
+  }
+
+  function sourceLinks(term){
+    const e = encodeURIComponent(term);
+    return [
+      {name:'Wikipedia', color:'#000000', url:`https://en.wikipedia.org/w/index.php?search=${e}`},
+      {name:'Google',    color:'#4285F4', url:`https://www.google.com/search?q=${e}`},
+      {name:'DuckDuckGo',color:'#DE5833', url:`https://duckduckgo.com/?q=${e}`},
+      {name:'Bing',      color:'#008373', url:`https://www.bing.com/search?q=${e}`},
+      {name:'Images',    color:'#FBBC05', url:`https://www.google.com/search?tbm=isch&q=${e}`},
+      {name:'News',      color:'#EA4335', url:`https://www.google.com/search?tbm=nws&q=${e}`}
+    ];
+  }
+
+  /* ================= Translate ================= */
+  const TR_LANGS = [
+    ['auto','Auto Detect'],['bn','Bengali'],['en','English'],['ar','Arabic'],['hi','Hindi'],
+    ['ur','Urdu'],['fa','Persian'],['fr','French'],['es','Spanish'],['de','German'],
+    ['it','Italian'],['pt','Portuguese'],['ru','Russian'],['zh','Chinese'],['ja','Japanese'],
+    ['ko','Korean'],['tr','Turkish'],['id','Indonesian'],['ms','Malay'],['ne','Nepali'],
+    ['si','Sinhala'],['th','Thai'],['vi','Vietnamese'],['nl','Dutch'],['pl','Polish'],
+    ['uk','Ukrainian'],['ta','Tamil'],['te','Telugu'],['ml','Malayalam'],['gu','Gujarati'],
+    ['pa','Punjabi'],['mr','Marathi'],['sw','Swahili'],['ha','Hausa'],['he','Hebrew'],
+    ['el','Greek'],['sv','Swedish'],['ro','Romanian'],['cs','Czech'],['da','Danish'],
+    ['fi','Finnish'],['no','Norwegian'],['hu','Hungarian'],['bg','Bulgarian'],['fil','Filipino']
+  ];
+  const trPanel = document.getElementById('trPanel');
+  const trFrom  = document.getElementById('trFrom');
+  const trTo    = document.getElementById('trTo');
+  const trIn    = document.getElementById('trIn');
+  const trOut   = document.getElementById('trOut');
+  const trText  = document.getElementById('trText');
+  const trCopy  = document.getElementById('trCopy');
+  const trGo    = document.getElementById('trGo');
+  const trSwap  = document.getElementById('trSwap');
+  const chipTranslate = document.getElementById('chipTranslate');
+
+  // set the translation text (keeps the copy button intact) + toggle copy visibility
+  function setTrText(txt, empty){
+    trText.textContent = txt;
+    trOut.classList.toggle('empty', !!empty);
+    trCopy.classList.toggle('show', !empty);
+    document.getElementById('trSpeak').classList.toggle('show', !empty);
+    trCopy.classList.remove('done');
+  }
+
+  function fillLangs(){
+    const opts = TR_LANGS.map(([code,name])=>`<option value="${code}">${name}</option>`).join('');
+    trFrom.innerHTML = opts;
+    trTo.innerHTML   = opts;
+    trFrom.value = 'auto';
+    trTo.value   = 'bn';
+  }
+  fillLangs();
+
+  function trOpen(){
+    const on = trPanel.classList.toggle('on');
+    if(on){
+      articleEl.classList.remove('on');
+      relatedEl.classList.remove('on');
+      if(typeof newsPanel !== 'undefined' && newsPanel) newsPanel.classList.remove('on');
+      wrap.classList.add('shrunk');
+      closeHist();
+      if(typeof stopVoice === 'function') stopVoice();
+      setTimeout(()=>trIn.focus(), 60);
+    }
+  }
+  chipTranslate.addEventListener('click', trOpen);
+
+  trSwap.addEventListener('click', ()=>{
+    const a = trFrom.value, b = trTo.value;
+    if(a === 'auto'){ trFrom.value = b; trTo.value = 'bn'; return; }
+    trFrom.value = b; trTo.value = a;
+    if(trText.textContent && !trOut.classList.contains('empty')){
+      trIn.value = trText.textContent;
+      setTrText('Translation will appear here…', true);
+    }
+  });
+
+  // Free, key-less translation: MyMemory first, LibreTranslate as fallback.
+  async function translateText(text, from, to){
+    if(from === 'auto') from = 'Autodetect';
+    const mm = 'https://api.mymemory.translated.net/get?q=' +
+      encodeURIComponent(text) + '&langpair=' + encodeURIComponent(from + '|' + to);
+    try{
+      const r = await fetch(mm);
+      const d = await r.json();
+      const t = d && d.responseData && d.responseData.translatedText;
+      if(t && d.responseStatus === 200) return t;
+    }catch(e){}
+    // fallback: LibreTranslate public instance
+    try{
+      const r = await fetch('https://libretranslate.com/translate', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({q:text, source: (from==='Autodetect'?'auto':from), target:to, format:'text'})
+      });
+      const d = await r.json();
+      if(d && d.translatedText) return d.translatedText;
+    }catch(e){}
+    return null;
+  }
+
+  async function doTranslate(){
+    const text = trIn.value.trim();
+    if(!text){ trIn.focus(); return; }
+    trGo.disabled = true;
+    const old = trGo.textContent;
+    trGo.textContent = 'Translating…';
+    setTrText('…', false);
+    trCopy.classList.remove('show');
+    document.getElementById('trSpeak').classList.remove('show');
+    const res = await translateText(text, trFrom.value, trTo.value);
+    trGo.disabled = false;
+    trGo.textContent = old;
+    if(res){
+      setTrText(res, false);
+    }else{
+      setTrText('Could not translate right now. Check your internet and try again.', true);
+    }
+  }
+  trGo.addEventListener('click', doTranslate);
+
+  // Enter in the input box translates (Shift+Enter makes a new line)
+  trIn.addEventListener('keydown', e=>{
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      doTranslate();
+    }
+  });
+
+  // Copy the translated text
+  trCopy.addEventListener('click', async ()=>{
+    const text = trText.textContent || '';
+    if(!text) return;
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(text);
+      }else{
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      trCopy.classList.add('done');
+      setTimeout(()=>trCopy.classList.remove('done'), 1400);
+    }catch(e){}
+  });
+
+  /* ================= News (daily headlines via RSS) ================= */
+  const newsPanel  = document.getElementById('newsPanel');
+  const newsList   = document.getElementById('newsList');
+  const newsCats   = document.getElementById('newsCats');
+  const newsLang   = document.getElementById('newsLang');
+  const newsTitle  = document.getElementById('newsTitle');
+  const newsRefresh= document.getElementById('newsRefresh');
+  const chipNews   = document.getElementById('chipNews');
+
+  // Key-less RSS -> JSON via rss2json (free tier). Bengali default, English optional.
+  const NEWS_FEEDS = {
+    bn: {
+      all:     ['https://www.prothomalo.com/stories.rss',
+                'https://www.thedailystar.net/frontpage/rss.xml',
+                'https://www.banglanews24.com/rss/rss.xml',
+                'https://www.jugantor.com/rss.xml'],
+      sports:  ['https://www.thedailystar.net/sports/rss.xml',
+                'https://www.prothomalo.com/sports.rss'],
+      tech:    ['https://www.thedailystar.net/tech-startup/rss.xml'],
+      business:['https://www.thedailystar.net/business/rss.xml'],
+      ent:     ['https://www.thedailystar.net/entertainment/rss.xml',
+                'https://www.prothomalo.com/entertainment.rss'],
+      bd:      ['https://www.thedailystar.net/bangladesh/rss.xml',
+                'https://www.prothomalo.com/bangladesh.rss']
+    },
+    en: {
+      all:     ['https://feeds.bbci.co.uk/news/world/rss.xml'],
+      sports:  ['https://feeds.bbci.co.uk/sport/rss.xml'],
+      tech:    ['https://feeds.bbci.co.uk/news/technology/rss.xml'],
+      business:['https://feeds.bbci.co.uk/news/business/rss.xml'],
+      ent:     ['https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml'],
+      bd:      ['https://feeds.bbci.co.uk/news/world/asia/rss.xml']
+    }
+  };
+  const NEWS_CATS = {
+    bn: [['all','All'],['sports','Sports'],['tech','Tech'],['business','Business'],['ent','Entertainment'],['bd','Bangladesh']],
+    en: [['all','Top'],['sports','Sport'],['tech','Tech'],['business','Business'],['ent','Entertainment'],['bd','Asia']]
+  };
+  const NEWS_SRC = {
+    bn: {'prothomalo.com':'Prothom Alo','thedailystar.net':'The Daily Star',
+         'banglanews24.com':'Banglanews24','jugantor.com':'Jugantor'},
+    en: {'bbc.co.uk':'BBC'}
+  };
+  let newsLangCur = 'bn';
+  let newsCatCur  = 'all';
+
+  function newsSrcName(url, lang){
+    try{
+      const host = new URL(url).hostname.replace(/^www\./,'');
+      const map = NEWS_SRC[lang] || {};
+      for(const k in map){ if(host.indexOf(k) >= 0) return map[k]; }
+      return host;
+    }catch(e){ return ''; }
+  }
+  function newsTimeAgo(d){
+    if(!d) return '';
+    const t = Date.parse(d);
+    if(isNaN(t)) return '';
+    const s = Math.max(0, (Date.now()-t)/1000);
+    if(s < 60)   return 'just now';
+    if(s < 3600) return Math.round(s/60) + 'm ago';
+    if(s < 86400) return Math.round(s/3600) + 'h ago';
+    return Math.round(s/86400) + 'd ago';
+  }
+
+  function renderNewsCats(){
+    newsCats.innerHTML = NEWS_CATS[newsLangCur].map(([k,label])=>
+      `<button type="button" class="nwscat${k===newsCatCur?' active':''}" data-cat="${k}">${label}</button>`
+    ).join('');
+  }
+
+  // Key-less RSS -> JSON. Try a direct fetch first (fast, no cache, works
+  // inside the app where CORS is bypassed), then fall back to rss2json.
+  async function fetchFeed(url){
+    // 1) direct fetch — freshest, no third-party cache
+    try{
+      const ctrl = new AbortController();
+      const to = setTimeout(()=>ctrl.abort(), 9000);
+      const r = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(to);
+      if(r.ok){
+        const xml = await r.text();
+        const items = parseRSS(xml);
+        if(items.length) return items;
+      }
+    }catch(e){}
+    // 2) fallback proxy
+    try{
+      const api = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url) +
+                  '&count=40';
+      const r = await fetch(api);
+      const d = await r.json();
+      if(d && d.status === 'ok' && Array.isArray(d.items)) return d.items;
+    }catch(e){}
+    return [];
+  }
+
+  // Minimal RSS/Atom parser — pulls title, link, pubDate, image.
+  function parseRSS(xml){
+    const out = [];
+    try{
+      const doc = new DOMParser().parseFromString(xml, 'text/xml');
+      if(doc.querySelector('parsererror')) return [];
+      const nodes = doc.querySelectorAll('item, entry');
+      nodes.forEach(n=>{
+        const pick = sel => { const e = n.querySelector(sel); return e ? (e.textContent||'').trim() : ''; };
+        let link = pick('link');
+        if(!link){
+          const le = n.querySelector('link[href]');
+          if(le) link = le.getAttribute('href') || '';
+        }
+        let img = '';
+        const enc = n.querySelector('enclosure');
+        if(enc && /^https?:/.test(enc.getAttribute('url')||'')) img = enc.getAttribute('url');
+        if(!img){
+          const mc = n.getElementsByTagName('media:content')[0] || n.getElementsByTagName('media:thumbnail')[0];
+          if(mc && mc.getAttribute && /^https?:/.test(mc.getAttribute('url')||'')) img = mc.getAttribute('url');
+        }
+        if(!img){
+          const desc = pick('description') || pick('content') || pick('summary');
+          const m = desc.match(/<img[^>]+src=["']([^"']+)["']/i);
+          if(m) img = m[1];
+        }
+        out.push({
+          title: pick('title'),
+          link,
+          pubDate: pick('pubDate') || pick('published') || pick('updated') || pick('dc:date'),
+          thumbnail: img
+        });
+      });
+    }catch(e){}
+    return out;
+  }
+
+  async function loadNews(){
+    newsList.innerHTML = '<div class="nwsmsg"><div class="spinner"></div>Loading news…</div>';
+    const feeds = (NEWS_FEEDS[newsLangCur] && NEWS_FEEDS[newsLangCur][newsCatCur]) || [];
+    let items = [];
+    try{
+      const results = await Promise.all(feeds.map(fetchFeed));
+      results.forEach(list => { items = items.concat(list); });
+    }catch(e){}
+    // de-dupe by title, sort newest first
+    const seen = {};
+    items = items.filter(it => {
+      const k = (it.title||'').trim();
+      if(!k || seen[k]) return false;
+      seen[k] = 1; return true;
+    });
+    items.sort((a,b)=> (Date.parse(b.pubDate||0)||0) - (Date.parse(a.pubDate||0)||0));
+    items = items.slice(0, 30);
+
+    if(!items.length){
+      newsList.innerHTML = '<div class="nwsmsg">Could not load news right now. Check your internet and try again.</div>';
+      return;
+    }
+    newsList.innerHTML = items.map(it=>{
+      const title = (it.title||'').replace(/</g,'&lt;');
+      const src   = newsSrcName(it.link||'', newsLangCur);
+      const ago   = newsTimeAgo(it.pubDate);
+      const img   = (it.thumbnail && /^https?:/.test(it.thumbnail)) ? it.thumbnail : '';
+      return `<a class="nwsitem" href="${it.link}" target="_blank" rel="noopener">
+        <div class="nwsbody">
+          <div class="nwsname">${title}</div>
+          <div class="nwsmeta">${src?`<span class="nwssrc">${src}</span>`:''}${ago?`<span>· ${ago}</span>`:''}</div>
+        </div>
+        ${img?`<img class="nwsimg" src="${img}" loading="lazy" alt="">`:''}
+      </a>`;
+    }).join('');
+  }
+
+  function newsOpen(){
+    const on = newsPanel.classList.toggle('on');
+    if(on){
+      articleEl.classList.remove('on');
+      relatedEl.classList.remove('on');
+      trPanel.classList.remove('on');
+      wrap.classList.add('shrunk');
+      closeHist();
+      if(typeof stopVoice === 'function') stopVoice();
+      renderNewsCats();
+      loadNews();
+    }
+  }
+  chipNews.addEventListener('click', newsOpen);
+
+  newsLang.addEventListener('click', e=>{
+    const b = e.target.closest('button[data-lang]');
+    if(!b) return;
+    newsLangCur = b.dataset.lang;
+    newsCatCur  = 'all';
+    [...newsLang.querySelectorAll('button')].forEach(x=>x.classList.toggle('active', x===b));
+    newsTitle.textContent = 'Today\'s News';
+    renderNewsCats();
+    loadNews();
+  });
+
+  newsCats.addEventListener('click', e=>{
+    const b = e.target.closest('button[data-cat]');
+    if(!b) return;
+    newsCatCur = b.dataset.cat;
+    [...newsCats.querySelectorAll('button')].forEach(x=>x.classList.toggle('active', x===b));
+    loadNews();
+  });
+
+  newsRefresh.addEventListener('click', loadNews);
+
+  /* ================= Voice search (Web Speech API) ================= */
+  const chipVoice = document.getElementById('chipVoice');
+  const voiceBar  = document.getElementById('voiceBar');
+  const voiceTxt  = document.getElementById('voiceTxt');
+  const voiceStop = document.getElementById('voiceStop');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recog = null, listening = false;
+
+  function voiceSupported(){ return !!SR; }
+
+  function stopVoice(){
+    listening = false;
+    chipVoice.classList.remove('listening');
+    voiceBar.classList.remove('on');
+    if(recog){ try{ recog.stop(); }catch(e){} }
+  }
+
+  function startVoice(){
+    if(!voiceSupported()){
+      voiceBar.classList.add('on');
+      voiceTxt.textContent = 'Voice search is not supported on this browser.';
+      setTimeout(()=>voiceBar.classList.remove('on'), 3200);
+      return;
+    }
+    if(listening){ stopVoice(); return; }
+
+    recog = new SR();
+    recog.lang = (q.value && /[\u0980-\u09FF]/.test(q.value)) ? 'bn-BD' : 'en-US';
+    recog.interimResults = true;
+    recog.continuous = false;
+    recog.maxAlternatives = 1;
+
+    listening = true;
+    chipVoice.classList.add('listening');
+    voiceBar.classList.add('on');
+    voiceTxt.innerHTML = 'Listening… <span class="vheard">speak now</span>';
+
+    recog.onresult = e => {
+      let txt = '';
+      for(let i=0;i<e.results.length;i++) txt += e.results[i][0].transcript;
+      voiceTxt.innerHTML = 'Heard: <span class="vheard">' + txt + '</span>';
+      q.value = txt;
+      if(e.results[e.results.length-1].isFinal){
+        const term = txt.trim();
+        stopVoice();
+        if(term) doSearch(term);
+      }
+    };
+    recog.onerror = e => {
+      const msg = (e.error === 'not-allowed') ? 'Microphone permission was blocked.'
+                : (e.error === 'no-speech') ? 'No speech detected. Try again.'
+                : 'Voice error: ' + e.error;
+      voiceTxt.textContent = msg;
+      setTimeout(stopVoice, 2600);
+    };
+    recog.onend = () => { if(listening) stopVoice(); };
+
+    try{ recog.start(); }
+    catch(e){ stopVoice(); }
+  }
+
+  chipVoice.addEventListener('click', startVoice);
+  voiceStop.addEventListener('click', stopVoice);
+
+  // Back to home: hide the answer, restore the big logo + chips
+  function goHome(){
+    articleEl.classList.remove('on');
+    articleEl.innerHTML = '';
+    relatedEl.classList.remove('on');
+    relatedEl.innerHTML = '';
+    trPanel.classList.remove('on');
+    newsPanel.classList.remove('on');
+    wrap.classList.remove('shrunk');
+    document.body.classList.remove('searching');
+    q.value = '';
+    box.classList.remove('hastext');
+    if(typeof stopVoice === 'function') stopVoice();
+    window.scrollTo(0, 0);
+  }
+
+  window.addEventListener('popstate', ()=>{ goHome(); });
+
+  async function doSearch(term){
+    if(!term) return;
+    closeHist();
+    addHist(term);
+    trPanel.classList.remove('on');
+    newsPanel.classList.remove('on');
+    if(typeof stopVoice === 'function') stopVoice();
+    wrap.classList.add('shrunk');
+    articleEl.classList.add('on');
+    articleEl.innerHTML = '<div class="msg"><div class="spinner"></div>Digging through many sources…</div>';
+    // push a history entry so the Android back button returns to home
+    if(!document.body.classList.contains('searching')){
+      document.body.classList.add('searching');
+      try{ history.pushState({cb:'search'}, ''); }catch(e){}
+    }
+    relatedEl.classList.remove('on');
+    relatedEl.innerHTML = '';
+
+    // fetch Wikipedia + DuckDuckGo + local RustXNG together
+    const [wiki, ddg, rxng] = await Promise.all([
+      wikiAnswer(term), ddgAnswer(term),
+      Promise.all([1,2,3].map(n=>rustxngSearch(term, 60, n)))
+        .then(p=>p.some(Boolean) ? p.flatMap(x=>x || []) : null)
+    ]);
+
+    if(!wiki && !ddg.text && !(rxng && rxng.length)){
+      articleEl.innerHTML = `<div class="msg">No clear answer found for “${term}”.<br>Try a different spelling or a broader term.</div>`;
+      renderSources(term, null);
+      return;
+    }
+
+    const title = wiki ? wiki.title : term;
+    const desc  = wiki && wiki.description ? wiki.description : (ddg.source ? 'From ' + ddg.source : '');
+    const thumb = wiki && wiki.thumbnail ? wiki.thumbnail.source : '';
+    const paras = wiki ? (wiki.extract||'').split(/\n+/).filter(x=>x.trim().length) : [];
+
+    let body = '';
+    if(paras.length){
+      // keep the summary short — the full article is one tap away
+      body += paras.slice(0, 2).map((t,i)=>`<p class="${i===0?'lead':''}">${t}</p>`).join('');
+    }
+    if(ddg.text && (!paras.length || ddg.text.length > 40)){
+      body += `<p><strong>Quick answer:</strong> ${ddg.text}${ddg.source?` <span style="color:var(--soft)">— ${ddg.source}</span>`:''}</p>`;
+    }
+
+    articleEl.innerHTML = `
+      <div class="ahead">
+        ${thumb ? `<img class="athumb" src="${thumb}" alt="">` : ''}
+        <div>
+          <div class="atitle">${title}</div>
+          ${desc ? `<div class="adesc">${desc}</div>` : ''}
+          <div class="afoot">
+            ${wiki ? `<span class="srcbadge">Wikipedia</span>` : ''}
+            ${ddg.text ? `<span class="srcbadge">DuckDuckGo</span>` : ''}
+            ${(rxng && rxng.length) ? `<span class="srcbadge">RustXNG · ${rxng.length} sources</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="abody">${body}</div>
+      ${wiki ? `<div class="afoot"><a href="${wikiUrl(title)}" target="_blank" rel="noopener">Read the full article on Wikipedia →</a></div>` : ''}
+      <div class="sources" id="srcBox"></div>
+    `;
+    renderSources(term, title);
+
+    // results from the local RustXNG metasearch engine
+    if(rxng && rxng.length){
+      const seen = {};
+      const allHits = rxng.filter(h=>{
+        const u = (h.url||'').split('#')[0];
+        if(!u || seen[u]) return false;
+        seen[u]=1; return true;
+      });
+      // keep the full set for the "all sources" view
+      window._rxngAll = allHits;
+      window._rxngTerm = term;
+      // prefer a variety of sources: drop Wikipedia duplicates (the article
+      // above already covers it) so other engines get their turn
+      const hits = allHits
+        .filter(h=>{
+          try{ return new URL(h.url).hostname.replace(/^www\./,'') !== 'en.wikipedia.org'; }
+          catch(e){ return true; }
+        });
+      const total = allHits.length;
+      relatedEl.innerHTML =
+        `<h3>More results
+           <button type="button" class="rxbadge rxbadge-btn" id="rxngAllBtn">
+             RustXNG · ${total} sources →
+           </button>
+         </h3>` + hits.map(h=>{
+        const host = (()=>{ try{ return new URL(h.url).hostname.replace(/^www\./,''); }catch(e){ return ''; } })();
+        const img = h.thumbnail || h.img_src || '';
+        return `<div class="rcard">
+          ${img?`<img class="rimg" src="${img}" loading="lazy" alt="">`:''}
+          <div class="rbody">
+            <a href="${h.url}" target="_blank" rel="noopener">${strip(h.title)}</a>
+            <div class="rurl">${host}</div>
+            ${h.content?`<div class="rsnip">${strip(h.content).slice(0,180)}…</div>`:''}
+          </div>
+        </div>`;
+      }).map((c,i)=> i < 20 ? c : c.replace('class="rcard"', 'class="rcard rx-hide"')).join('')
+        + (hits.length > 20 ? '<button type="button" class="rxbadge rxbadge-btn" id="rxMore">See more results →</button>' : '');
+      relatedEl.classList.add('on');
+      const btn = document.getElementById('rxngAllBtn');
+      if(btn) btn.addEventListener('click', ()=> showAllSources(term));
+      return;
+    }
+
+    // fallback: related Wikipedia results
+    try{
+      const rel = await wapi({action:'query', list:'search', srsearch:term, srlimit:'20'});
+      const hits = ((rel.query||{}).search||[]).filter(h => h.title !== title);
+      if(hits.length){
+        relatedEl.innerHTML = '<h3>More results</h3>' + hits.map(h=>`
+          <div class="rcard">
+            <a href="${wikiUrl(h.title)}" target="_blank" rel="noopener">${h.title}</a>
+            <div class="rurl">en.wikipedia.org › wiki › ${h.title.replace(/ /g,'_')}</div>
+            <div class="rsnip">${strip(h.snippet)}…</div>
+          </div>`).join('');
+        relatedEl.classList.add('on');
+      }
+    }catch(e){}
+  }
+
+  function renderSources(term, title){
+    const box = document.getElementById('srcBox');
+    if(!box) return;
+    box.innerHTML = `<h4>Search this on other sources</h4><div class="srclist">` +
+      sourceLinks(term).map(s=>`<a class="srclink" href="${s.url}" target="_blank" rel="noopener"><span class="dot" style="background:${s.color}"></span>${s.name}</a>`).join('') +
+      `</div>`;
+  }
+
+  // Show every result RustXNG returned, grouped by source engine.
+  function showAllSources(term){
+    const all = window._rxngAll || [];
+    if(!all.length) return;
+    // group by hostname
+    const groups = {};
+    all.forEach(h=>{
+      let host = '';
+      try{ host = new URL(h.url).hostname.replace(/^www\./,''); }catch(e){ host = h.engine || 'other'; }
+      if(!groups[host]) groups[host] = [];
+      groups[host].push(h);
+    });
+    const hosts = Object.keys(groups).sort((a,b)=> groups[b].length - groups[a].length);
+
+    let html = `<div class="allsrc">
+      <div class="allsrc-head">
+        <div class="allsrc-title">All sources</div>
+        <div class="allsrc-sub">${all.length} results from ${hosts.length} sources for “${strip(term)}”</div>
+        <button type="button" class="allsrc-back" id="allsrcBack">← Back</button>
+      </div>`;
+
+    hosts.forEach(host=>{
+      const items = groups[host];
+      html += `<div class="allsrc-group">
+        <div class="allsrc-host">${host} <span class="allsrc-count">${items.length}</span></div>` +
+        items.map(h=>{
+          const img = h.thumbnail || h.img_src || '';
+          return `<div class="rcard">
+            ${img?`<img class="rimg" src="${img}" loading="lazy" alt="">`:''}
+            <div class="rbody">
+              <a href="${h.url}" target="_blank" rel="noopener">${strip(h.title)}</a>
+              ${h.content?`<div class="rsnip">${strip(h.content).slice(0,200)}…</div>`:''}
+            </div>
+          </div>`;
+        }).join('') + `</div>`;
+    });
+    html += `</div>`;
+
+    articleEl.innerHTML = html;
+    articleEl.classList.add('on');
+    relatedEl.classList.remove('on');
+    const back = document.getElementById('allsrcBack');
+    if(back) back.addEventListener('click', ()=> doSearch(term));
+  }
+
+  f.addEventListener('submit', e=>{
+    e.preventDefault();
+    const term = q.value.trim();
+    if(term) doSearch(term);
+  });
+
+  /* ---- Listen (American accent for English) ---- */
+  const trSpeak = document.getElementById('trSpeak');
+  trSpeak.addEventListener('click', ()=>{
+    const text = trText.textContent || '';
+    const to = document.getElementById('trTo').value;
+    const lang = to === 'en' ? 'en-US' : to === 'bn' ? 'bn-BD' : to;
+    if(!text) return;
+    if(window.AndroidTTS){ AndroidTTS.speak(text, lang); return; }
+    if(window.speechSynthesis){
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = lang;
+      speechSynthesis.speak(u);
+    }
+  });
+
+  /* ---- Visited marks, show more, return to results ---- */
+  const VK = 'cb_visited', RK = 'cb_return';
+  const getVisited = ()=>{ try{ return JSON.parse(localStorage.getItem(VK) || '[]'); }catch(e){ return []; } };
+  function markVisited(){
+    const seen = new Set(getVisited());
+    document.querySelectorAll('.rcard a[href], .afoot a[href], .srclink').forEach(a=>{
+      if(seen.has(a.href)) a.classList.add('visited');
+    });
+  }
+  new MutationObserver(markVisited).observe(articleEl, {childList:true, subtree:true});
+  new MutationObserver(markVisited).observe(relatedEl, {childList:true, subtree:true});
+
+  document.addEventListener('click', e=>{
+    if(e.target.closest('#rxMore')){
+      const hidden = relatedEl.querySelectorAll('.rcard.rx-hide');
+      Array.from(hidden).slice(0,20).forEach(c=>c.classList.remove('rx-hide'));
+      if(hidden.length <= 20) e.target.closest('#rxMore').remove();
+      return;
+    }
+    const a = e.target.closest('a[href^="http"]');
+    if(!a || !document.body.classList.contains('searching')) return;
+    try{
+      const v = getVisited().filter(u=>u !== a.href); v.push(a.href);
+      localStorage.setItem(VK, JSON.stringify(v.slice(-500)));
+    }catch(err){}
+    markVisited();
+    try{
+      sessionStorage.setItem(RK, JSON.stringify({
+        q: q.value, y: window.scrollY, art: articleEl.innerHTML, rel: relatedEl.innerHTML,
+        relOn: relatedEl.classList.contains('on'), all: window._rxngAll || [], term: window._rxngTerm || q.value
+      }));
+    }catch(err){}
+  }, true);
+
+  function restoreResults(){
+    let s = null;
+    try{ s = JSON.parse(sessionStorage.getItem(RK)); sessionStorage.removeItem(RK); }catch(e){}
+    if(!s) return;
+    q.value = s.q; box.classList.add('hastext');
+    wrap.classList.add('shrunk'); document.body.classList.add('searching');
+    window._rxngAll = s.all; window._rxngTerm = s.term;
+    articleEl.innerHTML = s.art; articleEl.classList.add('on');
+    relatedEl.innerHTML = s.rel; relatedEl.classList.toggle('on', s.relOn);
+    const all = document.getElementById('rxngAllBtn');
+    if(all) all.addEventListener('click', ()=> showAllSources(s.term));
+    const back = document.getElementById('allsrcBack');
+    if(back) back.addEventListener('click', ()=> doSearch(s.term));
+    if(!history.state){ try{ history.pushState({cb:'search'}, ''); }catch(e){} }
+    markVisited();
+    setTimeout(()=>window.scrollTo(0, s.y), 50);
+  }
+  window.addEventListener('pageshow', e=>{
+    if(e.persisted){ try{ sessionStorage.removeItem(RK); }catch(err){} }
+  });
+  setTimeout(restoreResults, 0);
+
+  /* ================= Blind Lens (on-device, no API/key) ================= */
+  const lensModal   = document.getElementById('lens');
+  const lensBtn     = document.getElementById('lensBtn');
+  const lensClose   = document.getElementById('lensClose');
+  const lensInput   = document.getElementById('lensInput');
+  const lensPick    = document.getElementById('lensPick');
+  const lensRun     = document.getElementById('lensRun');
+  const lensImg     = document.getElementById('lensImg');
+  const lensPreview = document.getElementById('lensPreview');
+  const lensOut     = document.getElementById('lensOut');
+  let lensDataUrl = '';
+
+  function lensOpen(){ lensModal.classList.add('on'); }
+  function lensCloseFn(){ lensModal.classList.remove('on'); }
+  lensBtn.addEventListener('click', lensOpen);
+  lensClose.addEventListener('click', lensCloseFn);
+  lensModal.addEventListener('click', e=>{ if(e.target.id==='lens') lensCloseFn(); });
+
+  lensPick.addEventListener('click', ()=> lensInput.click());
+  lensInput.addEventListener('change', ()=>{
+    const f = lensInput.files && lensInput.files[0];
+    if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      lensDataUrl = rd.result;
+      lensImg.src = lensDataUrl;
+      lensImg.hidden = false;
+      lensPreview.style.display = 'none';
+      lensRun.disabled = false;
+      lensOut.innerHTML = '';
+    };
+    rd.readAsDataURL(f);
+  });
+
+  function lensBusy(msg){
+    lensOut.innerHTML = `<div class="lbusy"><span class="sp"></span>${msg}</div>`;
+  }
+
+  // ---- 1) QR / barcode via jsQR ----
+  function scanQR(img){
+    return new Promise(resolve=>{
+      try{
+        const cv = document.createElement('canvas');
+        const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d');
+        cx.drawImage(img, 0, 0, w, h);
+        const d = cx.getImageData(0, 0, w, h);
+        const code = (typeof jsQR !== 'undefined') ? jsQR(d.data, w, h) : null;
+        resolve(code && code.data ? code.data : '');
+      }catch(e){ resolve(''); }
+    });
+  }
+
+  // ---- 2) OCR via Tesseract.js (English + Bengali, fully offline) ----
+  async function readText(dataUrl){
+    if(typeof Tesseract === 'undefined') return '';
+    try{
+      const { data } = await Tesseract.recognize(dataUrl, 'eng+ben', {
+        workerPath: 'libs/tesseract-worker.min.js',
+        corePath: 'libs/tesseract-core.wasm.js',
+        langPath: 'libs'
+      });
+      return (data && data.text) ? data.text.trim() : '';
+    }catch(e){ return ''; }
+  }
+
+  // ---- 3) Object recognition via TensorFlow.js + MobileNet ----
+  let _mnModel = null;
+  async function classify(img){
+    if(typeof mobilenet === 'undefined' || typeof tf === 'undefined') return [];
+    try{
+      if(!_mnModel) _mnModel = await mobilenet.load({version:2, alpha:1.0});
+      const preds = await _mnModel.classify(img, 5);
+      return preds || [];
+    }catch(e){ return []; }
+  }
+
+  // Bengali names + category (plant / flower / animal / other) for common
+  // MobileNet labels. Anything not listed falls back to its English name.
+  const BN_LABELS = {
+    // animals
+    'dog':'কুকুর','puppy':'কুকুরছানা','cat':'বিড়াল','kitten':'বিড়ালছানা',
+    'bird':'পাখি','hen':'মুরগি','cock':'মুরগা','rooster':'মুরগা','duck':'হাঁস',
+    'goat':'ছাগল','sheep':'ভেড়া','cow':'গরু','ox':'ষাঁড়','horse':'ঘোড়া',
+    'elephant':'হাতি','tiger':'বাঘ','lion':'সিংহ','monkey':'বানর','bear':'ভালুক',
+    'rabbit':'খরগোশ','fish':'মাছ','snake':'সাপ','frog':'ব্যাঙ','turtle':'কাছিম',
+    'butterfly':'প্রজাপতি','bee':'মৌমাছি','spider':'মাকড়সা','ant':'পিঁপড়া',
+    'insect':'পোকা','squirrel':'কাঠবিড়ালি','deer':'হরিণ','camel':'উট',
+    // plants / flowers
+    'flower':'ফুল','rose':'গোলাপ','sunflower':'সূর্যমুখী','tulip':'টিউলিপ',
+    'daisy':'ডেইজি','orchid':'অর্কিড','lily':'লিলি','lotus':'পদ্ম',
+    'tree':'গাছ','leaf':'পাতা','plant':'গাছপালা','grass':'ঘাস','herb':'ভেষজ',
+    'vegetable':'সবজি','fruit':'ফল','mushroom':'মাশরুম','cactus':'ক্যাকটাস',
+    'palm':'তালগাছ','oak':'ওক গাছ','pine':'পাইন গাছ','bamboo':'বাঁশ',
+    // common objects / people
+    'person':'মানুষ','man':'পুরুষ','woman':'নারী','boy':'ছেলে','girl':'মেয়ে',
+    'car':'গাড়ি','bus':'বাস','bicycle':'সাইকেল','motorcycle':'মোটরসাইকেল',
+    'bottle':'বোতল','cup':'কাপ','book':'বই','phone':'ফোন','laptop':'ল্যাপটপ',
+    'chair':'চেয়ার','table':'টেবিল','clock':'ঘড়ি','bag':'ব্যাগ','shoe':'জুতা'
+  };
+  const ANIMAL_WORDS = ['dog','cat','bird','hen','cock','rooster','duck','goat','sheep','cow','ox','horse','elephant','tiger','lion','monkey','bear','rabbit','fish','snake','frog','turtle','butterfly','bee','spider','ant','insect','squirrel','deer','camel','puppy','kitten','animal','penguin','owl','eagle','parrot','crow','pigeon','crab','shark','whale','dolphin','zebra','giraffe','leopard','fox','wolf','mouse','rat','pig','donkey'];
+  const PLANT_WORDS = ['flower','rose','sunflower','tulip','daisy','orchid','lily','lotus','tree','leaf','plant','grass','herb','vegetable','fruit','mushroom','cactus','palm','oak','pine','bamboo','daisy','violet','poppy','dandelion','fern','moss','seed','root','branch','blossom','petal'];
+  const FLOWER_WORDS = ['flower','rose','sunflower','tulip','daisy','orchid','lily','lotus','violet','poppy','dandelion','blossom','petal','jasmine','marigold','hibiscus'];
+
+  function categoryOf(label){
+    const l = (label||'').toLowerCase();
+    const words = l.split(/[,\s]+/);
+    const has = arr => arr.some(w => words.includes(w) || l.includes(w));
+    if(has(FLOWER_WORDS)) return {cat:'flower', bn:'ফুল'};
+    if(has(ANIMAL_WORDS)) return {cat:'animal', bn:'প্রাণী'};
+    if(has(PLANT_WORDS))  return {cat:'plant',  bn:'গাছ/উদ্ভিদ'};
+    return {cat:'other', bn:'বস্তু'};
+  }
+  function bnName(label){
+    const l = (label||'').toLowerCase();
+    const words = l.split(/[,\s]+/);
+    for(const w of words){ if(BN_LABELS[w]) return BN_LABELS[w]; }
+    for(const key in BN_LABELS){
+      if(l.includes(key)) return BN_LABELS[key];
+    }
+    return '';
+  }
+
+  // ---- 4) Dominant colour detection (pure canvas, no model) ----
+  function rgbToName(r, g, b){
+    const max = Math.max(r,g,b), min = Math.min(r,g,b);
+    const d = max - min;
+    let h = 0;
+    if(d !== 0){
+      if(max === r)      h = ((g-b)/d) % 6;
+      else if(max === g) h = (b-r)/d + 2;
+      else               h = (r-g)/d + 4;
+      h = Math.round(h * 60); if(h < 0) h += 360;
+    }
+    const l = (max + min) / 2 / 255;   // 0..1
+    const s = d === 0 ? 0 : d / (255 - Math.abs(2*(max+min)/2 - 255));
+    // near-white / near-black / grey
+    if(l > 0.93) return { bn:'সাদা', en:'White' };
+    if(l < 0.08) return { bn:'কালো', en:'Black' };
+    if(s < 0.10) return { bn:'ধূসর', en:'Grey' };
+    const BANDS = [
+      [15,  {bn:'লাল',      en:'Red'}],
+      [40,  {bn:'কমলা',     en:'Orange'}],
+      [70,  {bn:'হলুদ',     en:'Yellow'}],
+      [160, {bn:'সবুজ',     en:'Green'}],
+      [200, {bn:'সায়ান',   en:'Cyan'}],
+      [255, {bn:'নীল',      en:'Blue'}],
+      [290, {bn:'বেগুনি',   en:'Purple'}],
+      [330, {bn:'গোলাপি',   en:'Pink'}],
+      [360, {bn:'লাল',      en:'Red'}]
+    ];
+    for(const [lim, name] of BANDS){ if(h < lim) return name; }
+    return { bn:'লাল', en:'Red' };
+  }
+
+  function dominantColours(img, k){
+    k = k || 5;
+    const cv = document.createElement('canvas');
+    const w = 120, h = Math.max(1, Math.round((img.naturalHeight||img.height) * 120 / (img.naturalWidth||img.width)));
+    cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d');
+    cx.drawImage(img, 0, 0, w, h);
+    const d = cx.getImageData(0, 0, w, h).data;
+    // quantise into buckets of 32 per channel
+    const buckets = {};
+    for(let i=0;i<d.length;i+=4){
+      const r=d[i], g=d[i+1], b=d[i+2], a=d[i+3];
+      if(a < 128) continue;
+      const key = ((r>>5)<<10) | ((g>>5)<<5) | (b>>5);
+      if(!buckets[key]) buckets[key] = {r:0,g:0,b:0,n:0};
+      const bkt = buckets[key];
+      bkt.r += r; bkt.g += g; bkt.b += b; bkt.n++;
+    }
+    const arr = Object.values(buckets).sort((x,y)=>y.n-x.n);
+    const total = arr.reduce((s,x)=>s+x.n,0) || 1;
+    return arr.slice(0,k).map(x=>{
+      const r=Math.round(x.r/x.n), g=Math.round(x.g/x.n), b=Math.round(x.b/x.n);
+      const nm = rgbToName(r,g,b);
+      return { r, g, b, pct: Math.round(x.n*100/total), bn: nm.bn, en: nm.en };
+    });
+  }
+
+  // ---- 5) Currency recognition (BDT notes + coins, colour/size heuristics) ----
+  function detectCurrency(img){
+    const cols = dominantColours(img, 6);
+    if(!cols.length) return null;
+    const top = cols[0];
+    const {r,g,b} = top;
+    // rough colour signatures of Bangladeshi taka notes
+    const notes = [
+      {v:'২ টাকা',  en:'2 Taka',  rgb:[210,120,140]},
+      {v:'৫ টাকা',  en:'5 Taka',  rgb:[200,170,120]},
+      {v:'১০ টাকা', en:'10 Taka', rgb:[180,120,150]},
+      {v:'২০ টাকা', en:'20 Taka', rgb:[200,150,110]},
+      {v:'৫০ টাকা', en:'50 Taka', rgb:[170,140,190]},
+      {v:'১০০ টাকা',en:'100 Taka',rgb:[150,110,180]},
+      {v:'২০০ টাকা',en:'200 Taka',rgb:[210,160,120]},
+      {v:'৫০০ টাকা',en:'500 Taka',rgb:[130,150,190]},
+      {v:'১০০০ টাকা',en:'1000 Taka',rgb:[120,160,170]}
+    ];
+    let best=null, bestD=1e9;
+    for(const n of notes){
+      const dr=r-n.rgb[0], dg=g-n.rgb[1], db=b-n.rgb[2];
+      const dist = dr*dr+dg*dg+db*db;
+      if(dist<bestD){ bestD=dist; best=n; }
+    }
+    if(!best) return null;
+    const conf = Math.max(0, Math.round(100 - Math.sqrt(bestD)/4.42));
+    return { value: best.v, en: best.en, conf };
+  }
+
+  lensRun.addEventListener('click', async ()=>{
+    if(!lensDataUrl) return;
+    lensRun.disabled = true;
+    lensOut.innerHTML = '';
+    const img = lensImg;
+
+    // QR first (fast)
+    lensBusy('Scanning for codes…');
+    const qr = await scanQR(img);
+
+    // Colours (fast, pure canvas)
+    lensBusy('Reading colors…');
+    const cols = dominantColours(img, 5);
+
+    // Currency (heuristic on colours)
+    const cur = detectCurrency(img);
+
+    // Objects
+    lensBusy('Recognizing objects…');
+    const objs = await classify(img);
+
+    // OCR (slowest) — English + Bengali
+    lensBusy('Reading text…');
+    const text = await readText(lensDataUrl);
+
+    let html = '';
+
+    if(qr){
+      const isUrl = /^https?:\/\//i.test(qr);
+      html += `<div class="lcard"><h4>Code found</h4>
+        <div class="ltext">${qr.replace(/</g,'&lt;')}</div>
+        ${isUrl ? `<a class="lact" href="${qr}" target="_blank" rel="noopener">Open link →</a>` :
+          `<a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(qr)}" target="_blank" rel="noopener">Search this →</a>`}
+      </div>`;
+    }
+
+    if(cols.length){
+      html += `<div class="lcard"><h4>Colors</h4><div class="lcols">` +
+        cols.map(c=>`<div class="lcol">
+          <span class="lswatch" style="background:rgb(${c.r},${c.g},${c.b})"></span>
+          <span class="lcolname">${c.bn} <em>${c.en}</em></span>
+          <span class="lpct">${c.pct}%</span>
+        </div>`).join('') + `</div></div>`;
+    }
+
+    if(cur){
+      html += `<div class="lcard"><h4>Currency</h4>
+        <div class="lobj"><span>${cur.value} <em>(${cur.en})</em></span><span class="lpct">${cur.conf}%</span></div>
+        <div class="lhintsm">Color-based guess. For an exact amount, hold the note flat and well-lit.</div>
+      </div>`;
+    }
+
+    if(objs.length){
+      html += `<div class="lcard"><h4>Objects · গাছ / ফুল / প্রাণী</h4>` +
+        objs.map(o=>{
+          const bn = bnName(o.className);
+          const cat = categoryOf(o.className);
+          return `<div class="lobj">
+            <span>${bn ? bn + ' ' : ''}<em>(${o.className})</em> <span class="lcat lcat-${cat.cat}">${cat.bn}</span></span>
+            <span class="lpct">${Math.round(o.probability*100)}%</span>
+          </div>`;
+        }).join('') +
+        `<a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(objs[0].className)}" target="_blank" rel="noopener">Search "${objs[0].className}" →</a>` +
+      `</div>`;
+    }
+
+    if(text){
+      const short = text.replace(/\s+/g,' ').trim();
+      html += `<div class="lcard"><h4>Text</h4>
+        <div class="ltext">${text.replace(/</g,'&lt;')}</div>
+        <a class="lact" href="https://www.google.com/search?q=${encodeURIComponent(short.slice(0,120))}" target="_blank" rel="noopener">Search this text →</a>
+      </div>`;
+    }
+
+    if(!html){
+      html = `<div class="lcard"><h4>Nothing found</h4>
+        <div class="ltext">Could not read text, a code or a known object in this photo. Try a clearer, closer picture.</div></div>`;
+    }
+
+    lensOut.innerHTML = html;
+    lensRun.disabled = false;
+  });
+
+  /* ================= init ================= */
+  renderHist();
+</script>
+<script src="libs/jsQR.js"></script>
+<script src="libs/tesseract.min.js"></script>
+<script src="libs/tf.min.js"></script>
+<script src="libs/mobilenet.min.js"></script>
+<style>
+  #trPanel.on{position:fixed;inset:0;z-index:1000;margin:0;max-width:none;width:100%;border:0;border-radius:0;
+    background:var(--bg,#0b0f1a);overflow-y:auto;padding:12px 14px;box-sizing:border-box;
+    display:flex;flex-direction:column;gap:10px;animation:none;transform:none}
+  #trPanel.on>*{flex-shrink:0;margin-top:0;margin-bottom:0}
+  #trPanel.on #trIn{order:1;height:24vh;min-height:90px;resize:none}
+  #trPanel.on .tr-actions{order:2}
+  #trPanel.on #trOut{order:3;flex:1 0 110px}
+  #trClose{align-self:flex-start;background:none;border:0;color:var(--soft);font-size:16px;padding:4px 0;order:-1}
+</style>
+<script>
+(function(){
+  const panel = document.getElementById('trPanel'), go = document.getElementById('trGo');
+  document.body.appendChild(panel);
+  // the row that holds the Translate button
+  (go.parentElement === panel ? go : go.parentElement).classList.add('tr-actions');
+  const close = document.createElement('button');
+  close.type = 'button'; close.id = 'trClose'; close.textContent = '← Back';
+  panel.prepend(close);
+  const isTr = () => history.state && history.state.cb === 'tr';
+  close.addEventListener('click', () => { if(isTr()) history.back(); else panel.classList.remove('on'); });
+  new MutationObserver(() => {
+    const on = panel.classList.contains('on');
+    close.style.display = on ? '' : 'none';
+    document.body.style.overflow = on ? 'hidden' : '';
+    if(on && !isTr()) history.pushState({cb:'tr'}, '');
+  }).observe(panel, {attributes:true, attributeFilter:['class']});
+  close.style.display = panel.classList.contains('on') ? '' : 'none';
+})();
+</script>
+<style>
+  html,body{height:auto}
+  body{min-height:100vh;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  #rxMore{display:block;width:auto;margin:14px 0 0 auto;padding:6px 0;background:none;border:0;box-shadow:none;color:#5b8def;font:600 15px inherit;font-family:inherit;cursor:pointer}
+  #about .mbox{max-height:85vh;overflow-y:auto}
+</style>
+</body>
+</html>
