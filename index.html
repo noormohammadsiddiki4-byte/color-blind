@@ -698,36 +698,40 @@
       <button class="close" id="aboutClose">✕</button>
       <img src="icontr-192.png" alt="">
       <h2>Color Blind</h2>
-      <p>A clean, private, all-in-one assistant that helps you search, read, translate, hear and understand the world around you — right on your device.</p>
+      <p>An all-in-one app that helps you search, read, translate and understand the world around you.</p>
 
       <div class="feat">
-        <div class="frow"><div><b>🔍 Multi-source search</b><br>Searches many trusted sources at once — Wikipedia, DuckDuckGo, Bing, Brave and more — and brings the results together in one clear answer. No external server and no API key needed.</div></div>
+        <div class="frow"><div><b>🔍 Multi-source search</b><br>Gathers results from Wikipedia, DuckDuckGo and other sources, with a built-in search engine on supported phones. No API key needed.</div></div>
 
-        <div class="frow"><div><b>🌐 Every source, one tap</b><br>Open any query on Wikipedia, DuckDuckGo, Bing, Images or News with a single tap.</div></div>
+        <div class="frow"><div><b>📄 More results</b><br>Tap “See more results” to keep reading. Visited links are marked, and Back returns you to your results.</div></div>
 
-        <div class="frow"><div><b>📰 Live news</b><br>Today's headlines from trusted outlets (Prothom Alo, The Daily Star, Banglanews24, Jugantor, BBC) with categories and a Bangla / English switch. Bangla shows Bangla news, English shows English news.</div></div>
+        <div class="frow"><div><b>🌐 Every source, one tap</b><br>Open any query on other search sites with a single tap.</div></div>
 
-        <div class="frow"><div><b>📷 Blind Lens</b><br>Point your camera at anything and the app reads it for you:
+        <div class="frow"><div><b>📰 Live news</b><br>Headlines from outlets such as Prothom Alo, The Daily Star and BBC, with categories and a Bangla / English switch.</div></div>
+
+        <div class="frow"><div><b>📷 Blind Lens</b><br>Pick a photo and the app describes it. Results can be wrong, so check anything important.
           <ul class="fsub">
-            <li><b>Text (OCR)</b> — reads printed text in English and Bangla, fully offline.</li>
-            <li><b>Colors</b> — names the main colors in a photo in Bangla and English, with percentages.</li>
-            <li><b>Currency</b> — recognizes Bangladeshi Taka notes by color.</li>
-            <li><b>Plants, flowers &amp; animals</b> — identifies them and shows the Bangla name.</li>
-            <li><b>Objects &amp; QR/barcodes</b> — detects common objects and scans codes.</li>
-          </ul>
-        </div></div>
+            <li><b>Text (OCR)</b> reads printed English and Bangla.</li>
+            <li><b>Colors</b> names the main colors, with percentages.</li>
+            <li><b>Currency</b> is only a color-based guess. Never rely on it for payments.</li>
+            <li><b>Plants, animals and objects</b> are identified when possible.</li>
+            <li><b>QR codes and barcodes</b> are scanned.</li>
+          </ul></div></div>
 
-        <div class="frow"><div><b>🌍 Translate</b><br>Translate between many languages in a simple, clear panel.</div></div>
+        <div class="frow"><div><b>🌍 Translate</b><br>A full-screen translator for many languages, with copy and listen buttons. English is read with an American accent.</div></div>
 
         <div class="frow"><div><b>🎤 Voice search</b><br>Speak your query instead of typing it.</div></div>
 
-        <div class="frow"><div><b>🕘 Search history</b><br>Your recent searches, saved on your device only.</div></div>
+        <div class="frow"><div><b>👤 Profile</b><br>Add your name and photo. They are saved on your device.</div></div>
+
+        <div class="frow"><div><b>🕘 Search history</b><br>Your recent searches, saved on your device.</div></div>
 
         <div class="frow"><div><b>🌗 Light &amp; dark theme</b><br>Easy on the eyes, day or night.</div></div>
 
-        <div class="frow"><div><b>🔒 Private by design</b><br>No accounts, no tracking, no ads. Your searches and photos never leave your device.</div></div>
+        <div class="frow"><div><b>🔒 Privacy</b><br>No account needed. Searches, news and translations are sent to online services to get results.</div></div>
 
-        <div class="frow"><div><b>📶 Works offline</b><br>The search engine, text reading and image tools run entirely inside the app. Search still works even if the built-in engine is unavailable, thanks to the other sources.</div></div>
+        <div class="frow"><div><b>📶 Internet</b><br>Search, news and translation need an internet connection.</div></div>
+
       </div>
 
       <div class="moreby">
@@ -1593,7 +1597,7 @@
           </div>
         </div>`;
       }).map((c,i)=> i < 20 ? c : c.replace('class="rcard"', 'class="rcard rx-hide"')).join('')
-        + (hits.length > 20 ? '<button type="button" class="rxbadge rxbadge-btn" id="rxMore">Show more results</button>' : '');
+        + (hits.length > 20 ? '<button type="button" class="rxbadge rxbadge-btn" id="rxMore">See more results →</button>' : '');
       relatedEl.classList.add('on');
       const btn = document.getElementById('rxngAllBtn');
       if(btn) btn.addEventListener('click', ()=> showAllSources(term));
@@ -2078,5 +2082,11 @@
   close.style.display = panel.classList.contains('on') ? '' : 'none';
 })();
 </script>
+<style>
+  html,body{height:auto}
+  body{min-height:100vh;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  #rxMore{display:block;width:auto;margin:14px 0 0 auto;padding:6px 0;background:none;border:0;box-shadow:none;color:#5b8def;font:600 15px inherit;font-family:inherit;cursor:pointer}
+  #about .mbox{max-height:85vh;overflow-y:auto}
+</style>
 </body>
 </html>
